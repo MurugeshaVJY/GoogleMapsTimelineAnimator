@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 Travel Timeline Player (9:16)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0f17;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    /* Controls Bar */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #151c2c;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #263149;
+      max-width: 600px;
+      width: 100%;
+    }
+    .btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+    .btn.secondary { background: #334155; }
+    .btn.secondary:hover { background: #475569; }
+    .btn.record { background: #dc2626; }
+    .btn.record:hover { background: #b91c1c; }
+    input[type="file"] { display: none; }
+    label.file-label {
+      background: #059669;
+      color: white;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    label.file-label:hover { background: #047857; }
+    .status {
+      font-size: 12px;
+      color: #94a3b8;
+      width: 100%;
+      text-align: center;
+    }
+
+    /* 9:16 Vertical Stage */
+    .stage-wrapper {
+      position: relative;
+      width: 360px;
+      height: 640px;
+      max-height: 80vh;
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      border: 2px solid #1e293b;
+      background: #0f172a;
+    }
+
+    /* Fullscreen Mode: Clean 9:16 centered on black background */
+    .stage-wrapper:fullscreen {
+      width: auto;
+      height: 100vh;
+      max-height: 100vh;
+      aspect-ratio: 9 / 16;
+      border-radius: 0;
+      border: none;
+      margin: 0 auto;
+    }
+    .exit-fs-btn {
+      display: none;
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 600;
+      background: rgba(15, 23, 42, 0.75);
+      color: #f1f5f9;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .stage-wrapper:fullscreen .exit-fs-btn {
+      display: block;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+    }
+    .dark-osm-tiles {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
+
+    /* HUD Overlays */
+    .hud-top {
+      position: absolute;
+      top: 18px;
+      left: 16px;
+      right: 16px;
+      z-index: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 12px;
+      border-radius: 12px;
+    }
+    .year-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #fff;
+    }
+    .date-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .trip-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .trip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 20px;
+      left: 16px;
+      right: 16px;
+      z-index: 500;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .counter-card {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .km-value {
+      font-size: 30px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #38bdf8;
+    }
+    .km-unit {
+      font-size: 14px;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-left: 4px;
+    }
+    .trip-count {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 600;
+      text-align: right;
+    }
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
+      transition: width 0.05s linear;
+    }
+    .attribution-note {
+      font-size: 10px;
+      color: #64748b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="controls">
+    <label class="file-label" for="fileInput">1. Load Timeline.json</label>
+    <input type="file" id="fileInput" accept=".json" />
+    <button class="btn" id="playBtn" disabled>2. Play (28s)</button>
+    <button class="btn secondary" id="fsBtn" disabled>Fullscreen &amp; Play</button>
+    <button class="btn record" id="recBtn" disabled>Record Video (28s)</button>
+    <button class="btn secondary" id="resetBtn" disabled>Reset</button>
+    <button class="btn secondary" id="styleBtn">Theme: Dark</button>
+    <div class="status" id="status">Select your full Google Maps Timeline JSON file to filter &amp; animate 2026.</div>
+  </div>
+
+  <div class="stage-wrapper" id="stage">
+    <button class="exit-fs-btn" id="exitFsBtn">Exit</button>
+    <div id="map"></div>
+
+    <div class="hud-top">
+      <div class="badge">
+        <div class="year-title">2026 TRAVELS</div>
+        <div class="date-sub" id="dateLabel">Waiting for file…</div>
+        <div class="trip-pill" id="tripPill" style="display:none;">
+          <span class="trip-dot" id="tripDot"></span>
+          <span id="tripLabel">Trip 1</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="counter-card">
+        <div>
+          <span class="km-value" id="kmCounter">0.0</span>
+          <span class="km-unit">km</span>
+        </div>
+        <div class="trip-count" id="tripCountLabel">0 trips</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="attribution-note">
+    Map tiles: © OpenStreetMap contributors (Free, No API Key). Data is processed locally in your browser.
+  </div>
+
+  <script>
+    // --- Configuration ---
+    const TARGET_YEAR = 2026;
+    const DURATION_MS = 28000; // 28 seconds
+    const TRIP_GAP_HOURS = 18; // New trip if time gap > 18h between segments
+    const PALETTE = [
+      "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa",
+      "#fb7185", "#2dd4bf", "#f97316", "#60a5fa", "#c084fc",
+      "#4ade80", "#facc15", "#e879f9", "#22d3ee", "#fb923c"
+    ];
+
+    // --- Map Setup (Keyless OpenStreetMap) ---
+    const tileLayers = {
+      dark: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        className: "dark-osm-tiles",
+        attribution: "© OpenStreetMap contributors"
+      }),
+      light: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap contributors"
+      })
+    };
+
+    const map = L.map("map", {
+      zoomControl: false,
+      attributionControl: false,
+      center: [12.9716, 77.5946],
+      zoom: 6
+    });
+    let currentTheme = "dark";
+    tileLayers.dark.addTo(map);
+
+    // --- State ---
+    let allSegments = [];
+    let totalKm = 0;
+    let totalTrips = 0;
+    let animFrame = null;
+    let startTimePerf = null;
+    let drawnLayers = [];
+    let tripPolylines = [];
+    let headMarker = null;
+
+    // --- UI Elements ---
+    const stage = document.getElementById("stage");
+    const fileInput = document.getElementById("fileInput");
+    const playBtn = document.getElementById("playBtn");
+    const fsBtn = document.getElementById("fsBtn");
+    const exitFsBtn = document.getElementById("exitFsBtn");
+    const recBtn = document.getElementById("recBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const styleBtn = document.getElementById("styleBtn");
+    const statusEl = document.getElementById("status");
+    const dateLabel = document.getElementById("dateLabel");
+    const kmCounter = document.getElementById("kmCounter");
+    const tripCountLabel = document.getElementById("tripCountLabel");
+    const progressBar = document.getElementById("progressBar");
+    const tripPill = document.getElementById("tripPill");
+    const tripDot = document.getElementById("tripDot");
+    const tripLabel = document.getElementById("tripLabel");
+
+    // --- Helpers ---
+    function parseLatLng(str) {
+      if (!str || typeof str !== "string") return null;
+      const parts = str.replace(/°/g, "").split(",").map(s => parseFloat(s.trim()));
+      if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
+      return [parts[0], parts[1]];
+    }
+
+    function haversineKm(a, b) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(b[0] - a[0]);
+      const dLon = toRad(b[1] - a[1]);
+      const lat1 = toRad(a[0]);
+      const lat2 = toRad(b[0]);
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
+    function formatDate(ts) {
+      return new Date(ts).toLocaleDateString("en-IN", {
+        day: "2-digit", month: "short", year: "numeric"
+      });
+    }
+
+    function clearMapOverlays() {
+      drawnLayers.forEach(l => map.removeLayer(l));
+      drawnLayers = [];
+      tripPolylines = [];
+      if (headMarker) {
+        map.removeLayer(headMarker);
+        headMarker = null;
+      }
+    }
+
+    function fitToData() {
+      if (!allSegments.length) return;
+      const bounds = L.latLngBounds(allSegments.map(p => [p.lat, p.lng]));
+      map.invalidateSize();
+      map.fitBounds(bounds, { padding: [36, 36] });
+    }
+
+    // --- Parse Timeline JSON ---
+    function extract2026Points(data) {
+      const rawPoints = [];
+      const segments = data.semanticSegments || [];
+
+      for (const seg of segments) {
+        const sTime = seg.startTime || "";
+        if (!sTime.startsWith(String(TARGET_YEAR))) continue;
+
+        if (Array.isArray(seg.timelinePath)) {
+          for (const p of seg.timelinePath) {
+            const coords = parseLatLng(p.point);
+            const t = p.time ? Date.parse(p.time) : Date.parse(sTime);
+            if (coords && !isNaN(t)) rawPoints.push({ lat: coords[0], lng: coords[1], time: t });
+          }
+        }
+
+        if (seg.activity) {
+          const st = parseLatLng(seg.activity.start?.latLng);
+          const en = parseLatLng(seg.activity.end?.latLng);
+          const t1 = Date.parse(seg.startTime);
+          const t2 = Date.parse(seg.endTime || seg.startTime);
+          if (st && !isNaN(t1)) rawPoints.push({ lat: st[0], lng: st[1], time: t1 });
+        <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 Travel Timeline Player (9:16)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0f17;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    /* Controls Bar */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #151c2c;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #263149;
+      max-width: 600px;
+      width: 100%;
+    }
+    .btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+    .btn.secondary { background: #334155; }
+    .btn.secondary:hover { background: #475569; }
+    .btn.record { background: #dc2626; }
+    .btn.record:hover { background: #b91c1c; }
+    input[type="file"] { display: none; }
+    label.file-label {
+      background: #059669;
+      color: white;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    label.file-label:hover { background: #047857; }
+    .status {
+      font-size: 12px;
+      color: #94a3b8;
+      width: 100%;
+      text-align: center;
+    }
+
+    /* 9:16 Vertical Stage */
+    .stage-wrapper {
+      position: relative;
+      width: 360px;
+      height: 640px;
+      max-height: 80vh;
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      border: 2px solid #1e293b;
+      background: #0f172a;
+    }
+
+    /* Fullscreen Mode: Clean 9:16 centered on black background */
+    .stage-wrapper:fullscreen {
+      width: auto;
+      height: 100vh;
+      max-height: 100vh;
+      aspect-ratio: 9 / 16;
+      border-radius: 0;
+      border: none;
+      margin: 0 auto;
+    }
+    .exit-fs-btn {
+      display: none;
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 600;
+      background: rgba(15, 23, 42, 0.75);
+      color: #f1f5f9;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .stage-wrapper:fullscreen .exit-fs-btn {
+      display: block;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+    }
+    .dark-osm-tiles {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
+
+    /* HUD Overlays */
+    .hud-top {
+      position: absolute;
+      top: 18px;
+      left: 16px;
+      right: 16px;
+      z-index: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 12px;
+      border-radius: 12px;
+    }
+    .year-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #fff;
+    }
+    .date-sub {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .trip-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .trip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 20px;
+      left: 16px;
+      right: 16px;
+      z-index: 500;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .counter-card {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .km-value {
+      font-size: 30px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #38bdf8;
+    }
+    .km-unit {
+      font-size: 14px;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-left: 4px;
+    }
+    .trip-count {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 600;
+      text-align: right;
+    }
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
+      transition: width 0.05s linear;
+    }
+    .attribution-note {
+      font-size: 10px;
+      color: #64748b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="controls">
+    <label class="file-label" for="fileInput">1. Load Timeline.json</label>
+    <input type="file" id="fileInput" accept=".json" />
+    <button class="btn" id="playBtn" disabled>2. Play (28s)</button>
+    <button class="btn secondary" id="fsBtn" disabled>Fullscreen &amp; Play</button>
+    <button class="btn record" id="recBtn" disabled>Record Video (28s)</button>
+    <button class="btn secondary" id="resetBtn" disabled>Reset</button>
+    <button class="btn secondary" id="styleBtn">Theme: Dark</button>
+    <div class="status" id="status">Select your full Google Maps Timeline JSON file to filter &amp; animate 2026.</div>
+  </div>
+
+  <div class="stage-wrapper" id="stage">
+    <button class="exit-fs-btn" id="exitFsBtn">Exit</button>
+    <div id="map"></div>
+
+    <div class="hud-top">
+      <div class="badge">
+        <div class="year-title">2026 TRAVELS</div>
+        <div class="date-sub" id="dateLabel">Waiting for file…</div>
+        <div class="trip-pill" id="tripPill" style="display:none;">
+          <span class="trip-dot" id="tripDot"></span>
+          <span id="tripLabel">Trip 1</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="counter-card">
+        <div>
+          <span class="km-value" id="kmCounter">0.0</span>
+          <span class="km-unit">km</span>
+        </div>
+        <div class="trip-count" id="tripCountLabel">0 trips</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="attribution-note">
+    Map tiles: © OpenStreetMap contributors (Free, No API Key). Data is processed locally in your browser.
+  </div>
+
+  <script>
+    // --- Configuration ---
+    const TARGET_YEAR = 2026;
+    const DURATION_MS = 28000; // 28 seconds
+    const TRIP_GAP_HOURS = 18; // New trip if time gap > 18h between segments
+    const PALETTE = [
+      "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa",
+      "#fb7185", "#2dd4bf", "#f97316", "#60a5fa", "#c084fc",
+      "#4ade80", "#facc15", "#e879f9", "#22d3ee", "#fb923c"
+    ];
+
+    // --- Map Setup (Keyless OpenStreetMap) ---
+    const tileLayers = {
+      dark: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        className: "dark-osm-tiles",
+        attribution: "© OpenStreetMap contributors"
+      }),
+      light: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap contributors"
+      })
+    };
+
+    const map = L.map("map", {
+      zoomControl: false,
+      attributionControl: false,
+      center: [12.9716, 77.5946],
+      zoom: 6
+    });
+    let currentTheme = "dark";
+    tileLayers.dark.addTo(map);
+
+    // --- State ---
+    let allSegments = [];
+    let totalKm = 0;
+    let totalTrips = 0;
+    let animFrame = null;
+    let startTimePerf = null;
+    let drawnLayers = [];
+    let tripPolylines = [];
+    let headMarker = null;
+
+    // --- UI Elements ---
+    const stage = document.getElementById("stage");
+    const fileInput = document.getElementById("fileInput");
+    const playBtn = document.getElementById("playBtn");
+    const fsBtn = document.getElementById("fsBtn");
+    const exitFsBtn = document.getElementById("exitFsBtn");
+    const recBtn = document.getElementById("recBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const styleBtn = document.getElementById("styleBtn");
+    const statusEl = document.getElementById("status");
+    const dateLabel = document.getElementById("dateLabel");
+    const kmCounter = document.getElementById("kmCounter");
+    const tripCountLabel = document.getElementById("tripCountLabel");
+    const progressBar = document.getElementById("progressBar");
+    const tripPill = document.getElementById("tripPill");
+    const tripDot = document.getElementById("tripDot");
+    const tripLabel = document.getElementById("tripLabel");
+
+    // --- Helpers ---
+    function parseLatLng(str) {
+      if (!str || typeof str !== "string") return null;
+      const parts = str.replace(/°/g, "").split(",").map(s => parseFloat(s.trim()));
+      if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
+      return [parts[0], parts[1]];
+    }
+
+    function haversineKm(a, b) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(b[0] - a[0]);
+      const dLon = toRad(b[1] - a[1]);
+      const lat1 = toRad(a[0]);
+      const lat2 = toRad(b[0]);
+      const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
+    function formatDate(ts) {
+      return new Date(ts).toLocaleDateString("en-IN", {
+        day: "2-digit", month: "short", year: "numeric"
+      });
+    }
+
+    function clearMapOverlays() {
+      drawnLayers.forEach(l => map.removeLayer(l));
+      drawnLayers = [];
+      tripPolylines = [];
+      if (headMarker) {
+        map.removeLayer(headMarker);
+        headMarker = null;
+      }
+    }
+
+    function fitToData() {
+      if (!allSegments.length) return;
+      const bounds = L.latLngBounds(allSegments.map(p => [p.lat, p.lng]));
+      map.invalidateSize();
+      map.fitBounds(bounds, { padding: [36, 36] });
+    }
+
+    // --- Parse Timeline JSON ---
+    function extract2026Points(data) {
+      const rawPoints = [];
+      const segments = data.semanticSegments || [];
+
+      for (const seg of segments) {
+        const sTime = seg.startTime || "";
+        if (!sTime.startsWith(String(TARGET_YEAR))) continue;
+
+        if (Array.isArray(seg.timelinePath)) {
+          for (const p of seg.timelinePath) {
+            const coords = parseLatLng(p.point);
+            const t = p.time ? Date.parse(p.time) : Date.parse(sTime);
+            if (coords && !isNaN(t)) rawPoints.push({ lat: coords[0], lng: coords[1], time: t });
+          }
+        }
+
+        if (seg.activity) {
+          const st = parseLatLng(seg.activity.start?.latLng);
+          const en = parseLatLng(seg.activity.end?.latLng);
+          const t1 = Date.parse(seg.startTime);
+          const t2 = Date.parse(seg.endTime || seg.startTime);
+          if (st && !isNaN(t1)) rawPoints.push({ lat: st[0], lng: st[1], time: t1 });
+          if (en && !isNaN(t2)) rawPoints.push({ lat: en[0], lng: en[1], time: t2 });
+        }
+      }
+
+      rawPoints.sort((a, b) => a.time - b.time);
+
+      const processed = [];
+      let cumKm = 0;
+      let tripIdx = 0;
+      let lastPt = null;
+
+      for (const pt of rawPoints) {
+        if (lastPt) {
+          const dKm = haversineKm([lastPt.lat, lastPt.lng], [pt.lat, pt.lng]);
+          if (dKm < 0.05) continue;
+
+          const gapHours = (pt.time - lastPt.time) / (1000 * 60 * 60);
+          if (gapHours > TRIP_GAP_HOURS) tripIdx++;
+          if (dKm < 1500) cumKm += dKm;
+        }
+
+        processed.push({
+          lat: pt.lat,
+          lng: pt.lng,
+          time: pt.time,
+          kmCum: cumKm,
+          tripIdx,
+          color: PALETTE[tripIdx % PALETTE.length]
+        });
+        lastPt = pt;
+      }
+
+      return { processed, cumKm, numTrips: processed.length ? tripIdx + 1 : 0 };
+    }
+
+    // --- File Load Handler ---
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      statusEl.textContent = "Reading file locally…";
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const json = JSON.parse(ev.target.result);
+          const { processed, cumKm, numTrips } = extract2026Points(json);
+
+          if (processed.length === 0) {
+            statusEl.textContent = "No 2026 data found inside this JSON file.";
+            return;
+          }
+
+          allSegments = processed;
+          totalKm = cumKm;
+          totalTrips = numTrips;
+
+          clearMapOverlays();
+          fitToData();
+
+          statusEl.textContent = `Loaded ${processed.length.toLocaleString()} points across ${totalTrips} trips (${totalKm.toFixed(1)} km). Ready!`;
+          dateLabel.textContent = `${formatDate(processed[0].time)} – ${formatDate(processed[processed.length - 1].time)}`;
+          kmCounter.textContent = "0.0";
+          tripCountLabel.textContent = `${totalTrips} trip${totalTrips === 1 ? "" : "s"}`;
+          playBtn.disabled = false;
+          fsBtn.disabled = false;
+          recBtn.disabled = false;
+          resetBtn.disabled = false;
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = "Error parsing JSON file. Make sure it's a valid Timeline.json.";
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // --- Animation Loop (28 Seconds) ---
+    function stopAnim() {
+      if (animFrame) cancelAnimationFrame(animFrame);
+      animFrame = null;
+    }
+
+    function resetAnimation() {
+      stopAnim();
+      clearMapOverlays();
+      kmCounter.textContent = "0.0";
+      progressBar.style.width = "0%";
+      tripPill.style.display = "none";
+      if (allSegments.length) {
+        dateLabel.textContent = formatDate(allSegments[0].time);
+        fitToData();
+      }
+      playBtn.textContent = "2. Play (28s)";
+    }
+
+    function startAnimation(onComplete) {
+      if (!allSegments.length) return;
+      resetAnimation();
+      playBtn.textContent = "Playing…";
+      tripPill.style.display = "inline-flex";
+
+      let lastDrawnIdx = -1;
+      startTimePerf = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTimePerf;
+        const progress = Math.min(elapsed / DURATION_MS, 1);
+        const targetIdx = Math.floor(progress * (allSegments.length - 1));
+
+        for (let i = lastDrawnIdx + 1; i <= targetIdx; i++) {
+          const pt = allSegments[i];
+          if (!tripPolylines[pt.tripIdx]) {
+            const line = L.polyline([[pt.lat, pt.lng]], {
+              color: pt.color,
+              weight: 3.5,
+              opacity: 0.92,
+              lineCap: "round",
+              lineJoin: "round"
+            }).addTo(map);
+            tripPolylines[pt.tripIdx] = line;
+            drawnLayers.push(line);
+          } else {
+            tripPolylines[pt.tripIdx].addLatLng([pt.lat, pt.lng]);
+          }
+        }
+        lastDrawnIdx = targetIdx;
+
+        const cur = allSegments[targetIdx];
+        if (!headMarker) {
+          headMarker = L.circleMarker([cur.lat, cur.lng], {
+            radius: 6,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: cur.color,
+            fillOpacity: 1
+          }).addTo(map);
+        } else {
+          headMarker.setLatLng([cur.lat, cur.lng]);
+          headMarker.setStyle({ fillColor: cur.color });
+        }
+
+        kmCounter.textContent = cur.kmCum.toFixed(1);
+        dateLabel.textContent = formatDate(cur.time);
+        tripDot.style.background = cur.color;
+        tripLabel.textContent = `Trip ${cur.tripIdx + 1} of ${totalTrips}`;
+        progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
+
+        if (progress < 1) {
+          animFrame = requestAnimationFrame(tick);
+        } else {
+          playBtn.textContent = "Replay (28s)";
+          if (typeof onComplete === "function") onComplete();
+        }
+      }
+
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    playBtn.addEventListener("click", () => startAnimation());
+    resetBtn.addEventListener("click", resetAnimation);
+
+    // --- Fullscreen & Play ---
+    fsBtn.addEventListener("click", async () => {
+      if (!allSegments.length) return;
+      try {
+        await stage.requestFullscreen();
+        setTimeout(() => {
+          fitToData();
+          startAnimation();
+        }, 250);
+      } catch (err) {
+        statusEl.textContent = "Fullscreen not supported on this device/browser.";
+      }
+    });
+
+    exitFsBtn.addEventListener("click", () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      setTimeout(fitToData, 200);
+    });
+
+    // --- Direct Video Download (.webm) via Display Capture ---
+    recBtn.addEventListener("click", async () => {
+      if (!allSegments.length) return;
+      try {
+        statusEl.textContent = "Select 'This Tab' in the popup to record the 28s animation…";
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { displaySurface: "browser" },
+          audio: false,
+          preferCurrentTab: true
+        });
+
+        const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+          ? "video/webm;codecs=vp9"
+          : "video/webm";
+        const recorder = new MediaRecorder(stream, { mimeType });
+        const chunks = [];
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(chunks, { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "2026-travels.webm";
+          a.click();
+          URL.revokeObjectURL(url);
+          statusEl.textContent = "Video saved as 2026-travels.webm!";
+          recBtn.disabled = false;
+          recBtn.textContent = "Record Video (28s)";
+        };
+
+        recBtn.disabled = true;
+        recBtn.textContent = "Recording…";
+        recorder.start();
+
+        // Enter fullscreen cleanly during recording
+        try { await stage.requestFullscreen(); } catch (_) {}
+
+        setTimeout(() => {
+          fitToData();
+          startAnimation(() => {
+            setTimeout(() => {
+              if (recorder.state === "recording") recorder.stop();
+              if (document.fullscreenElement) document.exitFullscreen();
+            }, 600);
+          });
+        }, 300);
+      } catch (err) {
+        statusEl.textContent = "Recording cancelled or not supported in this browser.";
+        recBtn.disabled = false;
+        recBtn.textContent = "Record Video (28s)";
+      }
+    });
+
+    // --- Theme Toggle ---
+    styleBtn.addEventListener("click", () => {
+      if (currentTheme === "dark") {
+        map.removeLayer(tileLayers.dark);
+        tileLayers.light.addTo(map);
+        currentTheme = "light";
+        styleBtn.textContent = "Theme: Light";
+      } else {
+        map.remove= formatDate(cur.time);
+        tripDot.style.background = cur.color;
+        tripLabel.textContent = `Trip ${cur.tripIdx + 1} of ${totalTrips}`;
+        progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
+
+        if (progress < 1) {
+          animFrame = requestAnimationFrame(tick);
+        } else {
+          playBtn.textContent = "Replay (28s)";
+        }
+      }
+
+      animFrame = requestAnimationFrame(tick);
+    });
+
+    resetBtn.addEventListener("click", resetAnimation);
+
+    // --- Theme Toggle ---
+    styleBtn.addEventListener("click", () => {
+      if (currentTheme === "dark") {
+        map.removeLayer(tileLayers.dark);
+        tileLayers.light.addTo(map);
+        currentTheme = "light";
+        styleBtn.textContent = "Theme: Light";
+      } else {
+        map.removeLayer(tileLayers.light);
+        tileLayers.dark.addTo(map);
+        currentTheme = "dark";
+        styleBtn.textContent = "Theme: Dark";
+      }
+    });
+  </script>
+</body>
+</html>
+locally…";
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const json = JSON.parse(ev.target.result);
+          const { processed, cumKm, numTrips } = extract2026Points(json);
+
+          if (processed.length === 0) {
+            statusEl.textContent = "No 2026 data found inside this JSON file.";
+            return;
+          }
+
+          allSegments = processed;
+          totalKm = cumKm;
+          totalTrips = numTrips;
+
+          clearMapOverlays();
+
+          // Fit map to all 2026 bounds
+          const bounds = L.latLngBounds(allSegments.map(p => [p.lat, p.lng]));
+          map.fitBounds(bounds, { padding: [36, 36] });
+
+          statusEl.textContent = `Loaded ${processed.length.toLocaleString()} points across ${totalTrips} trips (${totalKm.toFixed(1)} km). Ready!`;
+          dateLabel.textContent = `${formatDate(processed[0].time)} – ${formatDate(processed[processed.length - 1].time)}`;
+          kmCounter.textContent = "0.0";
+          tripCountLabel.textContent = `${totalTrips} trip${totalTrips === 1 ? "" : "s"}`;
+          playBtn.disabled = false;
+          resetBtn.disabled = false;
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = "Error parsing JSON file. Make sure it's a valid Timeline.json.";
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // --- Animation Loop (28 Seconds) ---
+    function stopAnim() {
+      if (animFrame) cancelAnimationFrame(animFrame);
+      animFrame = null;
+    }
+
+    function resetAnimation() {
+      stopAnim();
+      clearMapOverlays();
+      kmCounter.textContent = "0.0";
+      progressBar.style.width = "0%";
+      tripPill.style.display = "none";
+      if (allSegments.length) {
+        dateLabel.textContent = formatDate(allSegments[0].time);
+        const bounds = L.latLngBounds(allSegments.map(p => [p.lat, p.lng]));
+        map.fitBounds(bounds, { padding: [36, 36] });
+      }
+      playBtn.textContent = "2. Play (28s)";
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (!allSegments.length) return;
+      resetAnimation();
+      playBtn.textContent = "Playing…";
+      tripPill.style.display = "inline-flex";
+
+      let lastDrawnIdx = -1;
+      startTimePerf = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTimePerf;
+        const progress = Math.min(elapsed / DURATION_MS, 1);
+        const targetIdx = Math.floor(progress * (allSegments.length - 1));
+
+        // Draw new points up to targetIdx
+        for (let i = lastDrawnIdx + 1; i <= targetIdx; i++) {
+          const pt = allSegments[i];
+          if (!tripPolylines[pt.tripIdx]) {
+            const line = L.polyline([[pt.lat, pt.lng]], {
+              color: pt.color,
+              weight: 3.5,
+              opacity: 0.92,
+              lineCap: "round",
+              lineJoin: "round"
+            }).addTo(map);
+            tripPolylines[pt.tripIdx] = line;
+            drawnLayers.push(line);
+          } else {
+            tripPolylines[pt.tripIdx].addLatLng([pt.lat, pt.lng]);
+          }
+        }
+        lastDrawnIdx = targetIdx;
+
+        // Update moving head marker & HUD
+        const cur = allSegments[targetIdx];
+        if (!headMarker) {
+          headMarker = L.circleMarker([cur.lat, cur.lng], {
+            radius: 6,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: cur.color,
+            fillOpacity: 1
+          }).addTo(map);
+        } else {
+          headMarker.setLatLng([cur.lat, cur.lng]);
+          headMarker.setStyle({ fillColor: cur.color });
+        }
+
+        kmCounter.textContent = cur.kmCum.toFixed(1);
+        dateLabel.textContent = formatDate(cur.time);
+        tripDot.style.background = cur.color;
+        tripLabel.textContent = `Trip ${cur.tripIdx + 1} of ${totalTrips}`;
+        progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
+
+        if (progress < 1) {
+          animFrame = requestAnimationFrame(tick);
+        } else {
+          playBtn.textContent = "Replay (28s)";
+        }
+      }
+
+      animFrame = requestAnimationFrame(tick);
+    });
+
+    resetBtn.addEventListener("click", resetAnimation);
+
+    // --- Theme Toggle ---
+    styleBtn.addEventListener("click", () => {
+      if (currentTheme === "dark") {
+        map.removeLayer(tileLayers.dark);
+        tileLayers.light.addTo(map);
+        currentTheme = "light";
+        styleBtn.textContent = "Theme: Light";
+      } else {
+        map.removeLayer(tileLayers.light);
+        tileLayers.dark.addTo(map);
+        currentTheme = "dark";
+        styleBtn.textContent = "Theme: Dark";
+      }
+    });
+  </script>
+</body>
+</html>
