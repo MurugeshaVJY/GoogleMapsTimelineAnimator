@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2338bdf8%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%23090d14%27 stroke=%27none%27/%3E%3Cpath d=%27M4 16l5-5 4 4 7-7%27/%3E%3Ccircle cx=%2720%27 cy=%278%27 r=%272%27 fill=%27%2338bdf8%27/%3E%3C/svg%3E" />
   <title>Timeline Animator Studio — Google Maps Travel Video Maker</title>
-  <meta name="description" content="Turn your Google Maps Timeline JSON into customizable animated travel videos with chronological period selection, 10s–120s duration presets, aspect ratios, and direct WebM export. Runs 100% locally in your browser." />
+  <meta name="description" content="Turn your Google Maps Timeline JSON into customizable animated travel videos with chronological period selection, 10s–120s duration presets, aspect ratios, left-side visited places timeline bar, and direct MP4/WebM video export." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -240,6 +240,9 @@
     /* Responsive Aspect-Ratio Stage */
     .stage-wrapper {
       position: relative;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
       height: 100%;
       max-height: 68vh;
       max-width: 100%;
@@ -249,6 +252,155 @@
       background: #0b1120;
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      --rail-w: 92px;
+    }
+
+    .stage-map-pane {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Non-overlapping left vertical city/place timeline rail */
+    .city-rail {
+      width: var(--rail-w, 92px);
+      flex: 0 0 var(--rail-w, 92px);
+      height: 100%;
+      background: #0b1120;
+      border-right: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 12px 7px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 520;
+      user-select: none;
+    }
+
+    .stage-wrapper.hud-light .city-rail {
+      background: #edf1f5;
+      border-right-color: rgba(15, 23, 42, 0.14);
+    }
+
+    .city-rail.hidden { display: none; }
+
+    .city-rail-list {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 0;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .city-rail-item {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 0 0 10px 0;
+      min-width: 0;
+    }
+
+    .city-rail-item:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      left: 3.5px;
+      top: 9px;
+      bottom: 0;
+      width: 1px;
+      background: rgba(148, 163, 184, 0.34);
+    }
+
+    .stage-wrapper.hud-light .city-rail-item:not(:last-child)::before {
+      background: rgba(15, 23, 42, 0.22);
+    }
+
+    .city-rail-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: 0 0 8px;
+      margin-top: 2px;
+      background: var(--hud-accent);
+      border: 1.5px solid rgba(15, 23, 42, 0.65);
+      position: relative;
+      z-index: 1;
+    }
+
+    .city-rail-item.is-active .city-rail-dot {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+    }
+
+    .stage-wrapper.hud-light .city-rail-item.is-active .city-rail-dot {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.14);
+    }
+
+    .city-rail-name {
+      font-size: 9px;
+      line-height: 1.22;
+      font-weight: 500;
+      color: rgba(226, 232, 240, 0.78);
+      overflow-wrap: anywhere;
+      word-break: normal;
+      hyphens: auto;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .stage-wrapper.hud-light .city-rail-name {
+      color: rgba(15, 23, 42, 0.72);
+    }
+
+    .city-rail-item.is-active .city-rail-name {
+      color: #f8fafc;
+      font-weight: 700;
+    }
+
+    .stage-wrapper.hud-light .city-rail-item.is-active .city-rail-name {
+      color: #0f172a;
+    }
+
+    .city-rail-empty {
+      font-size: 9px;
+      color: rgba(148, 163, 184, 0.58);
+      line-height: 1.3;
+      text-align: left;
+      padding: 2px 1px;
+    }
+
+    .city-sequence-preview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+
+    .city-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      max-width: 100%;
+    }
+    .city-chip i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
     }
 
     .stage-wrapper[data-ratio="9:16"] { aspect-ratio: 9 / 16; height: min(68vh, 640px); width: auto; }
@@ -422,6 +574,7 @@
       padding: 0;
     }
 
+    .stage-wrapper.has-rail .year-title { font-size: 10.5px; }
     .year-title {
       font-size: 12px;
       font-weight: 700;
@@ -705,7 +858,7 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
@@ -1102,7 +1255,7 @@
       </div>
       <div>
         <h1>Timeline Animator Studio</h1>
-        <div class="brand-sub">Google Maps JSON to animated travel video · 100% local</div>
+        <div class="brand-sub">Google Maps JSON to animated travel video</div>
       </div>
     </div>
 
@@ -1129,6 +1282,10 @@
     <section class="stage-column" aria-label="Animation Preview Stage">
       <div class="stage-viewport">
         <div class="stage-wrapper" id="stage" data-ratio="9:16">
+          <div class="city-rail" id="cityRail" aria-label="Visited places timeline">
+            <div class="city-rail-list" id="cityRailList"></div>
+          </div>
+          <div class="stage-map-pane" id="stageMapPane">
           <button class="exit-fs-btn" id="exitFsBtn" type="button">Exit Fullscreen</button>
           <div class="recording-badge" aria-live="polite">
             <span class="rec-dot"></span>
@@ -1176,6 +1333,7 @@
             </div>
             <div class="hud-attribution" id="hudAttribution">© OpenStreetMap contributors</div>
           </div>
+          </div>
         </div>
       </div>
 
@@ -1206,6 +1364,7 @@
         <button class="tab-btn active" role="tab" aria-selected="true" data-tab="period" id="tabPeriod">Period</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="video" id="tabVideo">Video</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="style" id="tabStyle">Style</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="places" id="tabPlaces">Places</button>
         <button class="tab-btn" role="tab" aria-selected="false" data-tab="overlay" id="tabOverlay">Overlay</button>
       </nav>
 
@@ -1616,6 +1775,85 @@
           </div>
         </div>
 
+        <!-- TAB: PLACES / CITY RAIL -->
+        <div class="tab-pane" id="pane-places" role="tabpanel" aria-labelledby="tabPlaces">
+          <div class="section">
+            <div class="section-title">
+              <span>Left Places Timeline Bar</span>
+              <button class="inline-link-btn" id="refreshCitiesBtn" type="button">Refresh Names</button>
+            </div>
+
+            <label class="toggle-row">
+              <span>Show vertical bar (left of map)</span>
+              <span class="switch"><input type="checkbox" id="showCityRailToggle" checked /><span class="switch-track"></span></span>
+            </label>
+
+            <div class="field">
+              <label class="field-label">Name Level</label>
+              <div class="pill-grid" id="cityLevelGrid">
+                <button class="pill-btn active" type="button" data-level="district">District</button>
+                <button class="pill-btn" type="button" data-level="state">State</button>
+                <button class="pill-btn" type="button" data-level="place">Village/Place</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="cityDistSlider">
+                <span>Change City Distance</span>
+                <span class="field-value" id="cityDistVal">25 km</span>
+              </label>
+              <input type="range" id="cityDistSlider" min="5" max="300" step="5" value="25" />
+              <div class="range-ticks"><span>5km</span><span>50km</span><span>150km</span><span>300km</span></div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="railWidthSlider">
+                <span>Bar Width</span>
+                <span class="field-value" id="railWidthVal">92px</span>
+              </label>
+              <input type="range" id="railWidthSlider" min="68" max="140" step="2" value="92" />
+            </div>
+
+            <p class="helper-note" id="cityStatusNote">
+              Load timeline data to detect visited districts, states, or places.
+            </p>
+          </div>
+
+          <div class="section">
+            <div class="section-title">
+              <span>Home City &amp; Filtering</span>
+              <button class="inline-link-btn" id="autoHomeCityBtn" type="button">Auto-Detect</button>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="homeCitySelect">Home City (auto: most visits)</label>
+              <select id="homeCitySelect" disabled>
+                <option value="">(None — show all)</option>
+              </select>
+            </div>
+
+            <label class="toggle-row">
+              <span>Skip home city name</span>
+              <span class="switch"><input type="checkbox" id="skipHomeCityToggle" checked /><span class="switch-track"></span></span>
+            </label>
+
+            <label class="toggle-row">
+              <span>Skip repeated same cities</span>
+              <span class="switch"><input type="checkbox" id="skipDuplicateCitiesToggle" checked /><span class="switch-track"></span></span>
+            </label>
+          </div>
+
+          <div class="section">
+            <div class="section-title">
+              <span>Timeline Sequence</span>
+              <span id="citySeqCount" style="font-family:var(--font-mono); color:var(--text-dim); text-transform:none;">0 stops</span>
+            </div>
+            <div class="city-sequence-preview" id="citySeqPreview">
+              <span class="helper-note">No places resolved yet.</span>
+            </div>
+          </div>
+        </div>
+
         <!-- TAB 4: HUD & OVERLAYS -->
         <div class="tab-pane" id="pane-overlay" role="tabpanel" aria-labelledby="tabOverlay">
           <div class="section">
@@ -1780,7 +2018,14 @@
         showCounter: true,
         showTelemetry: false,
         showProgress: true,
-        showAttr: true
+        showAttr: true,
+        showCityRail: true,
+        cityLevel: "district",
+        cityChangeKm: 25,
+        railWidth: 92,
+        homeCity: "",
+        skipHomeCity: true,
+        skipDuplicateCities: true
       };
 
       let prefs = loadPrefs();
@@ -1877,6 +2122,18 @@
       let exportHoldTimeout = null;
       const exportTileCache = new Map();
 
+      // --- City / Place Rail State ---
+      const GEOCODE_CACHE_KEY = "timeline_geocode_cache_v1";
+      let geocodeCache = loadGeocodeCache();
+      let cityStops = [];              // Stop candidates from activeSegments at cityChangeKm
+      let filteredCityStops = [];      // Resolved stops after home-city & duplicate filtering
+      let cityVisitCounts = new Map(); // name -> visit count at active level
+      let cityResolveGen = 0;
+      let cityResolving = false;
+      let cityResolvePromise = null;
+      let homeCityManualOverride = false;
+      let lastRenderedRailKey = "";
+
       // Map Overlay Refs
       let tripMainLines = [];
       let tripGlowLines = [];
@@ -1887,6 +2144,23 @@
       // --- DOM Cache ---
       const $ = (id) => document.getElementById(id);
       const stage = $("stage");
+      const stageMapPane = $("stageMapPane");
+      const cityRail = $("cityRail");
+      const cityRailList = $("cityRailList");
+      const showCityRailToggle = $("showCityRailToggle");
+      const cityLevelGrid = $("cityLevelGrid");
+      const cityDistSlider = $("cityDistSlider");
+      const cityDistVal = $("cityDistVal");
+      const railWidthSlider = $("railWidthSlider");
+      const railWidthVal = $("railWidthVal");
+      const cityStatusNote = $("cityStatusNote");
+      const refreshCitiesBtn = $("refreshCitiesBtn");
+      const autoHomeCityBtn = $("autoHomeCityBtn");
+      const homeCitySelect = $("homeCitySelect");
+      const skipHomeCityToggle = $("skipHomeCityToggle");
+      const skipDuplicateCitiesToggle = $("skipDuplicateCitiesToggle");
+      const citySeqCount = $("citySeqCount");
+      const citySeqPreview = $("citySeqPreview");
       const emptyHint = $("emptyHint");
       const statusEl = $("status");
       const fileInput = $("fileInput");
@@ -2304,6 +2578,445 @@
         return out;
       }
 
+      // --- Reverse Geocoding & Left Vertical City Timeline Rail ---
+      const DEMO_KNOWN_PLACES = [
+        { lat: 12.9716, lng: 77.5946, district: "Bengaluru Urban", state: "Karnataka", place: "Bengaluru" },
+        { lat: 12.2958, lng: 76.6394, district: "Mysuru", state: "Karnataka", place: "Mysuru" },
+        { lat: 12.4244, lng: 75.7382, district: "Kodagu", state: "Karnataka", place: "Madikeri" },
+        { lat: 15.2993, lng: 74.124,  district: "South Goa", state: "Goa", place: "Margao" },
+        { lat: 15.335,  lng: 76.46,   district: "Vijayanagara", state: "Karnataka", place: "Hampi" },
+        { lat: 9.9312,  lng: 76.2673, district: "Ernakulam", state: "Kerala", place: "Kochi" },
+        { lat: 15.4909, lng: 73.8278, district: "North Goa", state: "Goa", place: "Panaji" },
+        { lat: 19.076,  lng: 72.8777, district: "Mumbai", state: "Maharashtra", place: "Mumbai" },
+        { lat: 26.9124, lng: 75.7873, district: "Jaipur", state: "Rajasthan", place: "Jaipur" },
+        { lat: 32.2432, lng: 77.1892, district: "Kullu", state: "Himachal Pradesh", place: "Manali" },
+        { lat: 34.1526, lng: 77.5771, district: "Leh", state: "Ladakh", place: "Leh" },
+        { lat: 22.5726, lng: 88.3639, district: "Kolkata", state: "West Bengal", place: "Kolkata" },
+        { lat: 13.0827, lng: 80.2707, district: "Chennai", state: "Tamil Nadu", place: "Chennai" },
+        { lat: 11.9416, lng: 79.8083, district: "Puducherry", state: "Puducherry", place: "Puducherry" },
+        { lat: 28.6139, lng: 77.209,  district: "New Delhi", state: "Delhi", place: "New Delhi" },
+        { lat: 23.0225, lng: 72.5714, district: "Ahmedabad", state: "Gujarat", place: "Ahmedabad" },
+        { lat: 21.1702, lng: 72.8311, district: "Surat", state: "Gujarat", place: "Surat" },
+        { lat: 24.5854, lng: 73.7125, district: "Udaipur", state: "Rajasthan", place: "Udaipur" },
+        { lat: 12.9141, lng: 74.856,  district: "Dakshina Kannada", state: "Karnataka", place: "Mangaluru" },
+        { lat: 11.2588, lng: 75.7804, district: "Kozhikode", state: "Kerala", place: "Kozhikode" },
+        { lat: 30.7333, lng: 76.7794, district: "Chandigarh", state: "Chandigarh", place: "Chandigarh" },
+        { lat: 13.3409, lng: 77.101,  district: "Tumakuru", state: "Karnataka", place: "Tumakuru" },
+        { lat: 14.2226, lng: 76.398,  district: "Chitradurga", state: "Karnataka", place: "Chitradurga" },
+        { lat: 12.9165, lng: 79.1325, district: "Vellore", state: "Tamil Nadu", place: "Vellore" }
+      ];
+
+      function loadGeocodeCache() {
+        try {
+          const raw = localStorage.getItem(GEOCODE_CACHE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveGeocodeCache() {
+        try {
+          const keys = Object.keys(geocodeCache);
+          if (keys.length > 500) {
+            for (const k of keys.slice(0, keys.length - 500)) delete geocodeCache[k];
+          }
+          localStorage.setItem(GEOCODE_CACHE_KEY, JSON.stringify(geocodeCache));
+        } catch (_) {}
+      }
+
+      function geoCacheKey(lat, lng) {
+        return `${lat.toFixed(2)},${lng.toFixed(2)}`;
+      }
+
+      function cleanAdminName(name) {
+        return String(name || "")
+          .replace(/\s+(district|revenue division|division|county|province|prefecture|municipality)$/i, "")
+          .trim();
+      }
+
+      const NOISE_PLACE_RE = /\b(sea|gulf|bay|ocean|strait|channel|lagoon|railway|railways|zone|authority|organization|metropolitan region|development authority)\b/i;
+
+      function isValidPlaceName(name, countryName = "") {
+        const s = String(name || "").trim();
+        if (!s || s.length < 2) return false;
+        if (countryName && s.toLowerCase() === String(countryName).trim().toLowerCase()) return false;
+        if (NOISE_PLACE_RE.test(s)) return false;
+        return true;
+      }
+
+      function extractPlaceLevels(data) {
+        const country = String(data?.countryName || "").trim();
+        const admins = (Array.isArray(data?.localityInfo?.administrative)
+          ? data.localityInfo.administrative
+          : []).filter((a) => !NOISE_PLACE_RE.test(`${a.name || ""} ${a.description || ""}`));
+
+        const stateObj = admins.find((a) => a.adminLevel === 4 && isValidPlaceName(a.name, country));
+        const rawState = String(data?.principalSubdivision || stateObj?.name || "").trim();
+        const state = isValidPlaceName(rawState, country) ? rawState : "";
+
+        const districtCandidates = admins.filter((a) => a.adminLevel === 5 && isValidPlaceName(a.name, country));
+        let districtObj = districtCandidates.find((a) =>
+          /district|county/i.test(`${a.name || ""} ${a.description || ""}`)
+        ) || districtCandidates[0];
+        if (!districtObj) {
+          districtObj = admins.find((a) =>
+            a.adminLevel === 6 && /district|county/i.test(`${a.name || ""} ${a.description || ""}`) && isValidPlaceName(a.name, country)
+          );
+        }
+        const candDistrict = cleanAdminName(districtObj?.name || "");
+        const cityFallback = isValidPlaceName(data?.city, country) ? String(data.city).trim() : "";
+        const locFallback = isValidPlaceName(data?.locality, country) ? String(data.locality).trim() : "";
+        const district = isValidPlaceName(candDistrict, country)
+          ? candDistrict
+          : (cityFallback || locFallback || "");
+
+        const finePlace = [...admins].reverse().find((a) =>
+          (a.adminLevel >= 8) &&
+          !/taluk|tehsil|block|subdivision|ward|division/i.test(`${a.name || ""} ${a.description || ""}`) &&
+          isValidPlaceName(a.name, country)
+        );
+        const place = locFallback || String(finePlace?.name || "").trim() || cityFallback || district || "";
+
+        return {
+          district: district || "",
+          state: state || "",
+          place: place || ""
+        };
+      }
+
+      function fallbackPlaceLookup(lat, lng) {
+        let best = null, bestDist = 45;
+        for (const known of DEMO_KNOWN_PLACES) {
+          const d = haversineKm([lat, lng], [known.lat, known.lng]);
+          if (d < bestDist) { bestDist = d; best = known; }
+        }
+        if (best) return { district: best.district, state: best.state, place: best.place };
+        const coord = `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+        return { district: coord, state: coord, place: coord };
+      }
+
+      async function reverseGeocodePoint(lat, lng) {
+        const key = geoCacheKey(lat, lng);
+        if (geocodeCache[key]) return geocodeCache[key];
+
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 5500);
+          const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat.toFixed(4))}&longitude=${encodeURIComponent(lng.toFixed(4))}&localityLanguage=en`;
+          const res = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const parsed = extractPlaceLevels(data);
+          geocodeCache[key] = parsed;
+          return parsed;
+        } catch (_) {
+          return fallbackPlaceLookup(lat, lng);
+        }
+      }
+
+      function buildCityStopCandidates() {
+        cityStops = [];
+        if (!activeSegments.length) return;
+        let lastAnchor = null;
+        const thresholdKm = Math.max(1, prefs.cityChangeKm);
+
+        for (let i = 0; i < activeSegments.length; i++) {
+          const pt = activeSegments[i];
+          if (!lastAnchor || haversineKm([lastAnchor.lat, lastAnchor.lng], [pt.lat, pt.lng]) >= thresholdKm) {
+            const key = geoCacheKey(pt.lat, pt.lng);
+            cityStops.push({
+              segIdx: i,
+              lat: pt.lat,
+              lng: pt.lng,
+              time: pt.time,
+              color: pt.color,
+              names: geocodeCache[key] || null
+            });
+            lastAnchor = pt;
+          }
+        }
+      }
+
+      function rebuildVisibleCitySequence() {
+        const level = prefs.cityLevel || "district";
+        cityVisitCounts = new Map();
+
+        const resolved = [];
+        for (const stop of cityStops) {
+          if (!stop.names) continue;
+          const name = String(stop.names[level] || "").trim();
+          if (!name || NOISE_PLACE_RE.test(name) || name.toLowerCase() === "india") continue;
+          const ptColor = activeSegments[stop.segIdx]?.color || stop.color || prefs.hudAccent;
+          resolved.push({ ...stop, name, color: ptColor });
+          cityVisitCounts.set(name, (cityVisitCounts.get(name) || 0) + 1);
+        }
+
+        const sortedEntries = Array.from(cityVisitCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        const topCity = sortedEntries.length ? sortedEntries[0][0] : "";
+
+        if (!homeCityManualOverride || (prefs.homeCity && !cityVisitCounts.has(prefs.homeCity))) {
+          prefs.homeCity = topCity;
+        }
+
+        homeCitySelect.disabled = sortedEntries.length === 0;
+        const esc = (str) => String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+        homeCitySelect.innerHTML = `<option value="">(None — show all)</option>` +
+          sortedEntries.map(([name, cnt]) =>
+            `<option value="${esc(name)}"${name === prefs.homeCity ? " selected" : ""}>${esc(name)} (${cnt})</option>`
+          ).join("");
+        if (!prefs.homeCity) homeCitySelect.value = "";
+
+        const homeNorm = prefs.skipHomeCity && prefs.homeCity ? prefs.homeCity.trim().toLowerCase() : "";
+        filteredCityStops = [];
+        for (const stop of resolved) {
+          const norm = stop.name.trim().toLowerCase();
+          if (homeNorm && norm === homeNorm) continue;
+          if (prefs.skipDuplicateCities && filteredCityStops.length) {
+            const prevNorm = filteredCityStops[filteredCityStops.length - 1].name.trim().toLowerCase();
+            if (prevNorm === norm) continue;
+          }
+          filteredCityStops.push(stop);
+        }
+
+        citySeqCount.textContent = `${filteredCityStops.length} stop${filteredCityStops.length === 1 ? "" : "s"}`;
+        if (!filteredCityStops.length) {
+          citySeqPreview.innerHTML = `<span class="helper-note">${cityResolving ? "Resolving place names…" : "No places to show (try disabling Skip home city or lowering distance)."}</span>`;
+        } else {
+          citySeqPreview.innerHTML = filteredCityStops.map((st) =>
+            `<span class="city-chip"><i style="background:${st.color}"></i>${esc(st.name)}</span>`
+          ).join("");
+        }
+
+        lastRenderedRailKey = "";
+        renderCityRail(mapProgressToIndex(currentProgress));
+      }
+
+      async function resolveCityStops(forceRefresh = false) {
+        const gen = ++cityResolveGen;
+        if (forceRefresh) {
+          for (const st of cityStops) {
+            delete geocodeCache[geoCacheKey(st.lat, st.lng)];
+            st.names = null;
+          }
+          saveGeocodeCache();
+        }
+        buildCityStopCandidates();
+        rebuildVisibleCitySequence();
+
+        const uncached = cityStops.filter((st) => !st.names);
+        if (!uncached.length) {
+          cityResolving = false;
+          cityStatusNote.textContent = cityStops.length
+            ? `${cityStops.length} stop${cityStops.length === 1 ? "" : "s"} detected (every ${prefs.cityChangeKm} km) · Home: ${prefs.homeCity || "None"}`
+            : "Load timeline data to detect visited districts, states, or places.";
+          return;
+        }
+
+        cityResolving = true;
+        let done = 0;
+        const total = uncached.length;
+        cityStatusNote.textContent = `Resolving place names… (0/${total})`;
+
+        const concurrency = 4;
+        let cursor = 0;
+        const work = Promise.all(Array.from({ length: Math.min(concurrency, total) }, async () => {
+          while (cursor < total && gen === cityResolveGen) {
+            const st = uncached[cursor++];
+            const names = await reverseGeocodePoint(st.lat, st.lng);
+            if (gen !== cityResolveGen) return;
+            st.names = names;
+            done++;
+            if (done % 3 === 0 || done === total) {
+              saveGeocodeCache();
+              cityStatusNote.textContent = done < total
+                ? `Resolving place names… (${done}/${total})`
+                : `${cityStops.length} stop${cityStops.length === 1 ? "" : "s"} resolved (every ${prefs.cityChangeKm} km) · Home: ${prefs.homeCity || "None"}`;
+              rebuildVisibleCitySequence();
+            }
+          }
+        }));
+        cityResolvePromise = work;
+        await work;
+        if (gen === cityResolveGen) {
+          cityResolving = false;
+          cityResolvePromise = null;
+          saveGeocodeCache();
+          rebuildVisibleCitySequence();
+          cityStatusNote.textContent = `${cityStops.length} stop${cityStops.length === 1 ? "" : "s"} resolved (every ${prefs.cityChangeKm} km) · Home: ${prefs.homeCity || "None"}`;
+        }
+      }
+
+      function getReachedCityStops(targetIdx) {
+        if (!filteredCityStops.length || !activeSegments.length) return [];
+        const reached = [];
+        for (const st of filteredCityStops) {
+          if (st.segIdx <= targetIdx) reached.push(st);
+          else break;
+        }
+        return reached;
+      }
+
+      function applyCityRailLayout() {
+        cityRail.classList.toggle("hidden", !prefs.showCityRail);
+        stage.classList.toggle("has-rail", Boolean(prefs.showCityRail));
+        const w = stage.clientWidth || 360;
+        const h = stage.clientHeight || 640;
+        const s = Math.min(w, h) / 360;
+        const railPx = Math.max(58, Math.round(prefs.railWidth * s));
+        stage.style.setProperty("--rail-w", `${railPx}px`);
+        lastRenderedRailKey = "";
+        renderCityRail(mapProgressToIndex(currentProgress));
+      }
+
+      function renderCityRail(targetIdx) {
+        if (!prefs.showCityRail) return;
+        const reached = activeSegments.length ? getReachedCityStops(targetIdx) : [];
+        const railH = cityRail.clientHeight || 500;
+        const estItemH = 34;
+        const maxVisible = Math.max(4, Math.floor((railH - 20) / estItemH));
+        const visible = reached.length > maxVisible ? reached.slice(reached.length - maxVisible) : reached;
+        const renderKey = visible.map((v) => `${v.segIdx}:${v.name}:${v.color}`).join("|") + `::${cityResolving}`;
+        if (renderKey === lastRenderedRailKey) return;
+        lastRenderedRailKey = renderKey;
+
+        if (!visible.length) {
+          const msg = !activeSegments.length
+            ? "Cities appear here"
+            : cityResolving
+              ? "Loading places…"
+              : "Moving…";
+          cityRailList.innerHTML = `<div class="city-rail-empty">${msg}</div>`;
+          return;
+        }
+
+        const esc = (str) => String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+        cityRailList.innerHTML = visible.map((st, idx) => {
+          const isActive = idx === visible.length - 1;
+          return `<div class="city-rail-item${isActive ? " is-active" : ""}">
+            <span class="city-rail-dot" style="background:${st.color}"></span>
+            <span class="city-rail-name">${esc(st.name)}</span>
+          </div>`;
+        }).join("");
+      }
+
+      function wrapCanvasTextLines(ctx, text, maxWidth, maxLines = 2) {
+        const words = String(text || "").split(/\s+/);
+        const lines = [];
+        let line = "";
+        for (const word of words) {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width <= maxWidth) {
+            line = test;
+          } else {
+            if (line) lines.push(line);
+            line = word;
+            if (lines.length === maxLines - 1) break;
+          }
+        }
+        if (line && lines.length < maxLines) lines.push(line);
+        if (lines.length === maxLines) {
+          let last = lines[maxLines - 1];
+          while (last.length > 3 && ctx.measureText(last + "…").width > maxWidth) {
+            last = last.slice(0, -1);
+          }
+          const consumed = lines.join(" ").split(/\s+/).length;
+          if (consumed < words.length && !last.endsWith("…")) {
+            lines[maxLines - 1] = last.replace(/[\s.,-]+$/, "") + "…";
+          }
+        }
+        return lines;
+      }
+
+      function drawCityRailOnCanvas(ctx, railW, H, scale, cfg, targetIdx) {
+        if (railW <= 0) return;
+        const isLight = Boolean(cfg.isLight);
+        const bg = isLight ? "#edf1f5" : "#0b1120";
+        const borderCol = isLight ? "rgba(15, 23, 42, 0.14)" : "rgba(148, 163, 184, 0.2)";
+        const lineCol = isLight ? "rgba(15, 23, 42, 0.22)" : "rgba(148, 163, 184, 0.34)";
+        const textMuted = isLight ? "rgba(15, 23, 42, 0.72)" : "rgba(226, 232, 240, 0.78)";
+        const textActive = isLight ? "#0f172a" : "#f8fafc";
+
+        ctx.save();
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, railW, H);
+        ctx.fillStyle = borderCol;
+        ctx.fillRect(railW - Math.max(1, scale * 0.5), 0, Math.max(1, scale * 0.5), H);
+
+        const padX = 8 * scale;
+        const padTop = 12 * scale;
+        const padBot = 12 * scale;
+        const dotR = 4 * scale;
+        const dotX = padX + dotR;
+        const textX = dotX + dotR + 6 * scale;
+        const textMaxW = Math.max(20, railW - textX - 6 * scale);
+        const fs = 9.5 * scale;
+        const lineH = fs * 1.24;
+        const itemGap = 11 * scale;
+
+        const reached = getReachedCityStops(targetIdx);
+        const prepared = reached.map((st, idx) => {
+          const isActive = idx === reached.length - 1;
+          ctx.font = `${isActive ? 700 : 500} ${fs}px "Inter", system-ui, sans-serif`;
+          const lines = wrapCanvasTextLines(ctx, st.name, textMaxW, 2);
+          const itemH = Math.max(dotR * 2.2, lines.length * lineH) + itemGap;
+          return { st, isActive, lines, itemH };
+        });
+
+        const availH = H - padTop - padBot;
+        let usedH = 0;
+        let startIdx = prepared.length;
+        for (let i = prepared.length - 1; i >= 0; i--) {
+          if (usedH + prepared[i].itemH > availH && startIdx < prepared.length) break;
+          usedH += prepared[i].itemH;
+          startIdx = i;
+        }
+        const visible = prepared.slice(startIdx);
+
+        let curY = padTop;
+        const positioned = visible.map((item) => {
+          const y = curY;
+          curY += item.itemH;
+          return { ...item, y };
+        });
+
+        if (positioned.length > 1) {
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = Math.max(1, scale * 0.9);
+          ctx.beginPath();
+          ctx.moveTo(dotX, positioned[0].y + dotR * 1.5);
+          ctx.lineTo(dotX, positioned[positioned.length - 1].y + dotR * 1.5);
+          ctx.stroke();
+        }
+
+        ctx.textBaseline = "top";
+        ctx.textAlign = "left";
+        for (const item of positioned) {
+          const dy = item.y + dotR * 1.5;
+          if (item.isActive) {
+            ctx.fillStyle = isLight ? "rgba(15, 23, 42, 0.14)" : "rgba(255, 255, 255, 0.18)";
+            ctx.beginPath();
+            ctx.arc(dotX, dy, dotR + 2.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = item.st.color || prefs.hudAccent;
+          ctx.strokeStyle = item.isActive ? (isLight ? "#0f172a" : "#ffffff") : (isLight ? "#edf1f5" : "#0b1120");
+          ctx.lineWidth = 1.4 * scale;
+          ctx.beginPath();
+          ctx.arc(dotX, dy, dotR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = `${item.isActive ? 700 : 500} ${fs}px "Inter", system-ui, sans-serif`;
+          ctx.fillStyle = item.isActive ? textActive : textMuted;
+          item.lines.forEach((ln, li) => {
+            ctx.fillText(ln, textX, item.y + li * lineH);
+          });
+        }
+        ctx.restore();
+      }
+
       // --- Populate Controls After Data Load ---
       function ingestDataset(points, formatLabel) {
         if (!points.length) {
@@ -2534,6 +3247,9 @@
         if (activeSegments.length === 0) {
           dateLabel.textContent = "No data";
           kmCounter.textContent = "0.0";
+          cityStops = [];
+          filteredCityStops = [];
+          rebuildVisibleCitySequence();
           rangeSpanNote.textContent = "No locations match this period or filter. Try widening the date range.";
           setButtonsEnabled(false);
           setStatus("No data found for the selected time period / filter.", "error");
@@ -2551,6 +3267,7 @@
         setButtonsEnabled(true);
         resetAnimationState(true);
         fitToAllData();
+        resolveCityStops(false);
       }
 
       function applySegmentColors() {
@@ -2604,7 +3321,10 @@
         ratioGrid.querySelectorAll(".pill-btn").forEach((b) => {
           b.classList.toggle("active", b.dataset.ratio === prefs.ratio);
         });
-        scheduleStageMapSync();
+        requestAnimationFrame(() => {
+          applyCityRailLayout();
+          scheduleStageMapSync();
+        });
       }
 
       function applyHudPrefs() {
@@ -2868,7 +3588,9 @@
         progressTrack.setAttribute("aria-valuenow", String(Math.round(currentProgress * 100)));
         scrubber.value = String(Math.round(currentProgress * 1000));
         elapsedTimecode.textContent = formatMMSS(currentProgress * prefs.durationSec);
-        renderToIndex(mapProgressToIndex(currentProgress));
+        const _idx = mapProgressToIndex(currentProgress);
+        renderToIndex(_idx);
+        renderCityRail(_idx);
       }
 
       // --- Playback Engine ---
@@ -2891,6 +3613,7 @@
         if (activeSegments.length) {
           updateDateRangeDisplay();
           dateLabel.textContent = formatDateLabel(activeSegments[0].time);
+          renderCityRail(0);
           if (!quiet) fitToAllData();
         }
         playBtn.textContent = `Play (${prefs.durationSec}s)`;
@@ -3206,7 +3929,7 @@
         }
 
         if (prefs.showTitle && hudTitle.textContent) {
-          const fs = (compact ? 10.5 : 12) * scale;
+          const fs = (compact ? 9.5 : (prefs.showCityRail ? 10.5 : 12)) * scale;
           ctx.font = `700 ${fs}px "Inter", system-ui, sans-serif`;
           ctx.fillStyle = inkPrimary;
           ctx.textAlign = "left";
@@ -3304,11 +4027,26 @@
         ctx.restore();
       }
 
-      function drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, cam, targetIdx, progress, frameTimeMs = null) {
+      function getExportRailWidth(W, H, scale) {
+        if (!prefs.showCityRail) return 0;
+        const raw = Math.round(prefs.railWidth * scale);
+        return Math.min(Math.floor(W * 0.42), Math.max(2, raw - (raw % 2)));
+      }
+
+      function drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, cam, targetIdx, progress, frameTimeMs = null, railW = 0) {
+        const mapX = railW;
+        const mapW = W - railW;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(mapX, 0, mapW, H);
+        ctx.clip();
+        ctx.translate(mapX, 0);
+
         if (baseCanvas) {
           ctx.drawImage(baseCanvas, 0, 0);
         } else {
-          drawTilesOnContext(ctx, themeKey, cfg, cam, W, H, true);
+          drawTilesOnContext(ctx, themeKey, cfg, cam, mapW, H, true);
         }
 
         if (!activeSegments.length) return;
@@ -3317,7 +4055,7 @@
         const lineW = prefs.lineWidth * scale;
         const cxWorld = lngToWorldX(cam.centerLng, cam.zoom);
         const cyWorld = latToWorldY(cam.centerLat, cam.zoom);
-        const projX = (lng) => W / 2 + (lngToWorldX(lng, cam.zoom) - cxWorld);
+        const projX = (lng) => mapW / 2 + (lngToWorldX(lng, cam.zoom) - cxWorld);
         const projY = (lat) => H / 2 + (latToWorldY(lat, cam.zoom) - cyWorld);
 
         ctx.save();
@@ -3429,7 +4167,12 @@
           ctx.restore();
         }
 
-        drawHudOnCanvas(ctx, W, H, scale, cfg, cur, progress);
+        drawHudOnCanvas(ctx, mapW, H, scale, cfg, cur, progress);
+        ctx.restore();
+
+        if (railW > 0) {
+          drawCityRailOnCanvas(ctx, railW, H, scale, cfg, targetIdx);
+        }
       }
 
       let activeEncoder = null;
@@ -3462,7 +4205,8 @@
         scrubber.disabled = !activeSegments.length;
       }
 
-      async function exportWithWebCodecsMp4(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad, encoderConfig) {
+      async function exportWithWebCodecsMp4(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad, encoderConfig, railW = 0) {
+        const mapW = W - railW;
         const fps = prefs.fps;
         const animFrames = Math.max(1, Math.round(prefs.durationSec * fps));
         const holdFrames = Math.max(0, Math.round(prefs.endHoldSec * fps));
@@ -3517,20 +4261,20 @@
           if (prefs.camera === "follow") {
             activeCam = { centerLat: cur.lat, centerLng: cur.lng, zoom: Math.min(maxZoom, prefs.followZoom) };
             // Preload any uncached tiles at the moving camera so frames stay sharp
-            await preloadTilesForCamera(themeKey, cfg, activeCam, W, H, null);
+            await preloadTilesForCamera(themeKey, cfg, activeCam, mapW, H, null);
           } else if (prefs.camera === "trip") {
             if (cur.tripIdx !== lastTripCamIdx) {
               lastTripCamIdx = cur.tripIdx;
               const tripPts = activeSegments.filter((p) => p.tripIdx === cur.tripIdx);
-              targetCam = computeBoundsCamera(tripPts.length ? tripPts : [cur], W, H, pad + 12 * scale, Math.min(12, maxZoom));
-              await preloadTilesForCamera(themeKey, cfg, targetCam, W, H, null);
+              targetCam = computeBoundsCamera(tripPts.length ? tripPts : [cur], mapW, H, pad + 12 * scale, Math.min(12, maxZoom));
+              await preloadTilesForCamera(themeKey, cfg, targetCam, mapW, H, null);
             }
             activeCam.centerLat += (targetCam.centerLat - activeCam.centerLat) * 0.08;
             activeCam.centerLng += (targetCam.centerLng - activeCam.centerLng) * 0.08;
             activeCam.zoom += (targetCam.zoom - activeCam.zoom) * 0.08;
           }
 
-          drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, idx, progress, frameTimeMs);
+          drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, idx, progress, frameTimeMs, railW);
 
           const timestampUs = Math.round((f * 1_000_000) / fps);
           const videoFrame = new VideoFrame(exportCanvas, { timestamp: timestampUs, duration: frameDurationUs });
@@ -3573,7 +4317,8 @@
         return { blob, ext: "mp4", durationSec: totalVideoSec };
       }
 
-      async function exportWithMediaRecorderWebm(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad) {
+      async function exportWithMediaRecorderWebm(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad, railW = 0) {
+        const mapW = W - railW;
         return new Promise((resolve, reject) => {
           let mimeType = pickWebmFallbackMime();
           const stream = exportCanvas.captureStream(prefs.fps);
@@ -3631,14 +4376,14 @@
               if (cur.tripIdx !== lastTripCamIdx) {
                 lastTripCamIdx = cur.tripIdx;
                 const tripPts = activeSegments.filter((p) => p.tripIdx === cur.tripIdx);
-                targetCam = computeBoundsCamera(tripPts.length ? tripPts : [cur], W, H, pad + 12 * scale, Math.min(12, maxZoom));
+                targetCam = computeBoundsCamera(tripPts.length ? tripPts : [cur], mapW, H, pad + 12 * scale, Math.min(12, maxZoom));
               }
               activeCam.centerLat += (targetCam.centerLat - activeCam.centerLat) * 0.08;
               activeCam.centerLng += (targetCam.centerLng - activeCam.centerLng) * 0.08;
               activeCam.zoom += (targetCam.zoom - activeCam.zoom) * 0.08;
             }
 
-            drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, idx, progress);
+            drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, idx, progress, null, railW);
 
             currentProgress = progress;
             const pct = Math.round(progress * 100);
@@ -3703,39 +4448,46 @@
         const cfg = TILE_CONFIGS[themeKey] || TILE_CONFIGS["dark-osm"];
         const maxZoom = cfg.options?.maxZoom || 18;
         const pad = prefs.padding * scale;
+        const railW = getExportRailWidth(W, H, scale);
+        const mapW = W - railW;
 
-        const fitCam = computeBoundsCamera(activeSegments, W, H, pad, maxZoom);
+        const fitCam = computeBoundsCamera(activeSegments, mapW, H, pad, maxZoom);
         let activeCam = { ...fitCam };
         if (prefs.camera === "follow") {
           activeCam = { centerLat: activeSegments[0].lat, centerLng: activeSegments[0].lng, zoom: Math.min(maxZoom, prefs.followZoom) };
         } else if (prefs.camera === "trip") {
           const tripPts = activeSegments.filter((p) => p.tripIdx === 0);
-          activeCam = computeBoundsCamera(tripPts.length ? tripPts : activeSegments, W, H, pad + 12 * scale, Math.min(12, maxZoom));
+          activeCam = computeBoundsCamera(tripPts.length ? tripPts : activeSegments, mapW, H, pad + 12 * scale, Math.min(12, maxZoom));
         }
 
         let baseCanvas = null;
         try {
+          if (prefs.showCityRail && cityResolvePromise) {
+            setStatus("Finishing place names before export…");
+            await Promise.race([cityResolvePromise, new Promise((r) => setTimeout(r, 4500))]);
+            if (exportCancelled) { resetExportButton(); setStatus("Export cancelled."); return; }
+          }
           setStatus(`Loading map tiles for ${W}×${H} export…`);
-          await preloadTilesForCamera(themeKey, cfg, activeCam, W, H, (done, total) => {
+          await preloadTilesForCamera(themeKey, cfg, activeCam, mapW, H, (done, total) => {
             recTimer.textContent = `TILES ${done}/${total}`;
           });
           if (exportCancelled) { resetExportButton(); setStatus("Export cancelled."); return; }
 
           if (prefs.camera === "fit") {
             baseCanvas = document.createElement("canvas");
-            baseCanvas.width = W;
+            baseCanvas.width = mapW;
             baseCanvas.height = H;
-            drawTilesOnContext(baseCanvas.getContext("2d", { alpha: false }), themeKey, cfg, fitCam, W, H, false);
+            drawTilesOnContext(baseCanvas.getContext("2d", { alpha: false }), themeKey, cfg, fitCam, mapW, H, false);
           }
 
-          drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, 0, 0, 0);
+          drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, 0, 0, 0, railW);
 
           let result = null;
           const wantsMp4 = prefs.exportFormat !== "webm";
           const h264Cfg = wantsMp4 ? await findSupportedH264Config(W, H, prefs.fps, prefs.bitrate) : null;
 
           if (h264Cfg) {
-            result = await exportWithWebCodecsMp4(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad, h264Cfg);
+            result = await exportWithWebCodecsMp4(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad, h264Cfg, railW);
           } else {
             if (!canMediaRec) {
               throw new Error("Neither WebCodecs H.264 nor MediaRecorder WebM is supported here.");
@@ -3743,7 +4495,7 @@
             if (prefs.exportFormat === "mp4") {
               setStatus(`WebCodecs MP4 unavailable — falling back to WebM (${W}×${H})…`);
             }
-            result = await exportWithMediaRecorderWebm(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad);
+            result = await exportWithMediaRecorderWebm(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad, railW);
           }
 
           if (!result || result.cancelled || exportCancelled) {
@@ -3841,6 +4593,18 @@
         showProgressToggle.checked = prefs.showProgress;
         showAttrToggle.checked = prefs.showAttr;
 
+        showCityRailToggle.checked = prefs.showCityRail;
+        cityLevelGrid.querySelectorAll(".pill-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.level === prefs.cityLevel);
+        });
+        cityDistSlider.value = String(prefs.cityChangeKm);
+        cityDistVal.textContent = `${prefs.cityChangeKm} km`;
+        railWidthSlider.value = String(prefs.railWidth);
+        railWidthVal.textContent = `${prefs.railWidth}px`;
+        skipHomeCityToggle.checked = prefs.skipHomeCity;
+        skipDuplicateCitiesToggle.checked = prefs.skipDuplicateCities;
+
+        applyCityRailLayout();
         updatePalettePreview();
         applyMapTheme();
         applyStageRatio();
@@ -3857,6 +4621,7 @@
         } else {
           updateDateRangeDisplay();
           dateLabel.textContent = formatDateLabel(activeSegments[0].time);
+          rebuildVisibleCitySequence();
         }
       }
 
@@ -3886,6 +4651,7 @@
             const json = JSON.parse(ev.target.result);
             const { points, format } = parseTimelineJSON(json);
             customTitleOverride = null;
+            homeCityManualOverride = false;
             ingestDataset(points, format);
           } catch (err) {
             console.error(err);
@@ -3899,6 +4665,7 @@
       // Demo Data
       const loadDemo = () => {
         customTitleOverride = null;
+        homeCityManualOverride = false;
         ingestDataset(buildDemoPoints(), "Demo (2025–2026)");
       };
       demoBtn.addEventListener("click", loadDemo);
@@ -4186,10 +4953,88 @@
       showProgressToggle.addEventListener("change", () => { prefs.showProgress = showProgressToggle.checked; savePrefs(); applyHudPrefs(); });
       showAttrToggle.addEventListener("change", () => { prefs.showAttr = showAttrToggle.checked; savePrefs(); applyHudPrefs(); });
 
+      // Places / City Rail Controls
+      showCityRailToggle.addEventListener("change", () => {
+        prefs.showCityRail = showCityRailToggle.checked;
+        savePrefs();
+        applyCityRailLayout();
+        scheduleStageMapSync();
+      });
+
+      cityLevelGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill-btn");
+        if (!btn) return;
+        prefs.cityLevel = btn.dataset.level;
+        homeCityManualOverride = false;
+        savePrefs();
+        cityLevelGrid.querySelectorAll(".pill-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.level === prefs.cityLevel);
+        });
+        rebuildVisibleCitySequence();
+        if (cityStops.length) {
+          cityStatusNote.textContent = `${cityStops.length} stop${cityStops.length === 1 ? "" : "s"} (every ${prefs.cityChangeKm} km) · Home: ${prefs.homeCity || "None"}`;
+        }
+      });
+
+      cityDistSlider.addEventListener("input", () => {
+        prefs.cityChangeKm = Number(cityDistSlider.value);
+        cityDistVal.textContent = `${prefs.cityChangeKm} km`;
+      });
+      cityDistSlider.addEventListener("change", () => {
+        savePrefs();
+        if (activeSegments.length) resolveCityStops(false);
+      });
+
+      railWidthSlider.addEventListener("input", () => {
+        prefs.railWidth = Number(railWidthSlider.value);
+        railWidthVal.textContent = `${prefs.railWidth}px`;
+        applyCityRailLayout();
+      });
+      railWidthSlider.addEventListener("change", () => {
+        savePrefs();
+        scheduleStageMapSync();
+      });
+
+      homeCitySelect.addEventListener("change", () => {
+        prefs.homeCity = homeCitySelect.value;
+        homeCityManualOverride = true;
+        savePrefs();
+        rebuildVisibleCitySequence();
+        if (cityStops.length) {
+          cityStatusNote.textContent = `${cityStops.length} stop${cityStops.length === 1 ? "" : "s"} (every ${prefs.cityChangeKm} km) · Home: ${prefs.homeCity || "None"}`;
+        }
+      });
+
+      autoHomeCityBtn.addEventListener("click", () => {
+        homeCityManualOverride = false;
+        rebuildVisibleCitySequence();
+        savePrefs();
+        if (cityStops.length) {
+          cityStatusNote.textContent = `Auto-set Home city to ${prefs.homeCity || "None"} (most visits).`;
+        }
+      });
+
+      skipHomeCityToggle.addEventListener("change", () => {
+        prefs.skipHomeCity = skipHomeCityToggle.checked;
+        savePrefs();
+        rebuildVisibleCitySequence();
+      });
+
+      skipDuplicateCitiesToggle.addEventListener("change", () => {
+        prefs.skipDuplicateCities = skipDuplicateCitiesToggle.checked;
+        savePrefs();
+        rebuildVisibleCitySequence();
+      });
+
+      refreshCitiesBtn.addEventListener("click", () => {
+        if (activeSegments.length) resolveCityStops(true);
+      });
+
       resetSettingsBtn.addEventListener("click", () => {
         prefs = { ...DEFAULT_PREFS };
         savePrefs();
         customTitleOverride = null;
+        homeCityManualOverride = false;
         subtitleInput.value = "";
         syncUIFromPrefs();
         if (rawPointsAll.length) recomputeActiveSegments();
@@ -4297,14 +5142,17 @@
       syncUIFromPrefs();
       let stageResizeRaf = null;
       if (typeof ResizeObserver !== "undefined") {
-        new ResizeObserver(() => {
+        const ro = new ResizeObserver(() => {
           if (stageResizeRaf) cancelAnimationFrame(stageResizeRaf);
           stageResizeRaf = requestAnimationFrame(() => {
             stageResizeRaf = null;
+            applyCityRailLayout();
             map.invalidateSize({ animate: false });
             if (activeSegments.length && prefs.camera === "fit") fitToAllData();
           });
-        }).observe(stage);
+        });
+        ro.observe(stage);
+        ro.observe(stageMapPane);
       }
       window.addEventListener("resize", scheduleStageMapSync);
     })();
