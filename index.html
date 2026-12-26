@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -1488,7 +1489,7 @@
               </div>
             </div>
             <p class="helper-note">
-              Renders directly in your browser without screen recording — works on Android &amp; desktop. Keep this tab open during export.
+              Creates a standard fast-start MP4 (sharable on WhatsApp/Instagram &amp; editable in Gallery/CapCut) using WebCodecs when supported — works on Android &amp; desktop without screen recording.
             </p>
           </div>
         </div>
@@ -2955,26 +2956,44 @@
         }
       }
 
-      function pickExportMime() {
-        const mp4List = [
-          "video/mp4;codecs=avc1.42E01E",
-          "video/mp4;codecs=avc1",
-          "video/mp4"
-        ];
+      function pickWebmFallbackMime() {
         const webmList = [
           "video/webm;codecs=vp9",
           "video/webm;codecs=vp8",
           "video/webm"
         ];
-        let candidates = [...mp4List, ...webmList];
-        if (prefs.exportFormat === "webm") candidates = [...webmList, ...mp4List];
-        else if (prefs.exportFormat === "mp4") candidates = [...mp4List, ...webmList];
-
-        const chosen = candidates.find((m) => {
+        return webmList.find((m) => {
           try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
         }) || "";
-        const ext = chosen.startsWith("video/mp4") ? "mp4" : "webm";
-        return { mimeType: chosen, ext };
+      }
+
+      async function findSupportedH264Config(W, H, fps, bitrate) {
+        if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined" || typeof Mp4Muxer === "undefined") {
+          return null;
+        }
+        const codecs = W * H > 1280 * 720
+          ? ["avc1.64002a", "avc1.4d002a", "avc1.42002a", "avc1.640028", "avc1.4d0028", "avc1.420028", "avc1.640033"]
+          : ["avc1.4d001f", "avc1.42001f", "avc1.64001f", "avc1.4d0028", "avc1.420028", "avc1.640028", "avc1.4d002a"];
+        const hwModes = ["prefer-hardware", "no-preference", "prefer-software"];
+
+        for (const hardwareAcceleration of hwModes) {
+          for (const codec of codecs) {
+            const cfg = {
+              codec,
+              width: W,
+              height: H,
+              bitrate,
+              framerate: fps,
+              hardwareAcceleration,
+              avc: { format: "avc" }
+            };
+            try {
+              const support = await VideoEncoder.isConfigSupported(cfg);
+              if (support && support.supported) return support.config || cfg;
+            } catch (_) {}
+          }
+        }
+        return null;
       }
 
       function lngToWorldX(lng, zoom) {
@@ -3285,7 +3304,7 @@
         ctx.restore();
       }
 
-      function drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, cam, targetIdx, progress) {
+      function drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, cam, targetIdx, progress, frameTimeMs = null) {
         if (baseCanvas) {
           ctx.drawImage(baseCanvas, 0, 0);
         } else {
@@ -3370,7 +3389,7 @@
           const r = prefs.markerSize * scale;
           ctx.save();
           if (prefs.markerStyle === "pulse") {
-            const pulseFrac = ((performance.now() % 1400) / 1400);
+            const pulseFrac = (((frameTimeMs != null ? frameTimeMs : performance.now()) % 1400) / 1400);
             ctx.strokeStyle = cur.color;
             ctx.lineWidth = 2 * scale;
             ctx.globalAlpha = (1 - pulseFrac) * 0.85;
@@ -3413,10 +3432,16 @@
         drawHudOnCanvas(ctx, W, H, scale, cfg, cur, progress);
       }
 
+      let activeEncoder = null;
+
       function cancelExport() {
         exportCancelled = true;
         if (exportRaf) { cancelAnimationFrame(exportRaf); exportRaf = null; }
         if (exportHoldTimeout) { clearTimeout(exportHoldTimeout); exportHoldTimeout = null; }
+        if (activeEncoder && activeEncoder.state !== "closed") {
+          try { activeEncoder.close(); } catch (_) {}
+          activeEncoder = null;
+        }
         if (activeRecorder && activeRecorder.state === "recording") {
           try { activeRecorder.stop(); } catch (_) {}
         }
@@ -3437,6 +3462,210 @@
         scrubber.disabled = !activeSegments.length;
       }
 
+      async function exportWithWebCodecsMp4(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad, encoderConfig) {
+        const fps = prefs.fps;
+        const animFrames = Math.max(1, Math.round(prefs.durationSec * fps));
+        const holdFrames = Math.max(0, Math.round(prefs.endHoldSec * fps));
+        const totalFrames = animFrames + holdFrames;
+        const frameDurationUs = Math.round(1_000_000 / fps);
+        const keyInterval = fps * 2;
+        const totalVideoSec = totalFrames / fps;
+        const totalLabel = formatMMSS(totalVideoSec);
+
+        const target = new Mp4Muxer.ArrayBufferTarget();
+        const muxer = new Mp4Muxer.Muxer({
+          target,
+          video: {
+            codec: "avc",
+            width: W,
+            height: H,
+            frameRate: fps
+          },
+          fastStart: "in-memory"
+        });
+
+        let encodeError = null;
+        const encoder = new VideoEncoder({
+          output: (chunk, meta) => {
+            try { muxer.addVideoChunk(chunk, meta); } catch (err) { encodeError = err; }
+          },
+          error: (err) => { encodeError = err; }
+        });
+        activeEncoder = encoder;
+        encoder.configure(encoderConfig);
+
+        let lastTripCamIdx = 0;
+        let targetCam = { ...activeCam };
+        const waitForQueue = async () => {
+          while (encoder.encodeQueueSize > 6 && !exportCancelled && !encodeError) {
+            await new Promise((r) => setTimeout(r, 8));
+          }
+        };
+
+        recTimer.textContent = `EXP 00:00/${totalLabel}`;
+        recBtn.textContent = "Cancel Export (0%)";
+        setStatus(`Encoding fast-start MP4 (${W}×${H}, ${fps}fps)…`);
+
+        for (let f = 0; f < totalFrames; f++) {
+          if (exportCancelled || encodeError) break;
+
+          const progress = f < animFrames ? (animFrames > 1 ? f / (animFrames - 1) : 1) : 1;
+          const idx = mapProgressToIndex(progress);
+          const cur = activeSegments[idx];
+          const frameTimeMs = (f / fps) * 1000;
+
+          if (prefs.camera === "follow") {
+            activeCam = { centerLat: cur.lat, centerLng: cur.lng, zoom: Math.min(maxZoom, prefs.followZoom) };
+            // Preload any uncached tiles at the moving camera so frames stay sharp
+            await preloadTilesForCamera(themeKey, cfg, activeCam, W, H, null);
+          } else if (prefs.camera === "trip") {
+            if (cur.tripIdx !== lastTripCamIdx) {
+              lastTripCamIdx = cur.tripIdx;
+              const tripPts = activeSegments.filter((p) => p.tripIdx === cur.tripIdx);
+              targetCam = computeBoundsCamera(tripPts.length ? tripPts : [cur], W, H, pad + 12 * scale, Math.min(12, maxZoom));
+              await preloadTilesForCamera(themeKey, cfg, targetCam, W, H, null);
+            }
+            activeCam.centerLat += (targetCam.centerLat - activeCam.centerLat) * 0.08;
+            activeCam.centerLng += (targetCam.centerLng - activeCam.centerLng) * 0.08;
+            activeCam.zoom += (targetCam.zoom - activeCam.zoom) * 0.08;
+          }
+
+          drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, idx, progress, frameTimeMs);
+
+          const timestampUs = Math.round((f * 1_000_000) / fps);
+          const videoFrame = new VideoFrame(exportCanvas, { timestamp: timestampUs, duration: frameDurationUs });
+          encoder.encode(videoFrame, { keyFrame: f % keyInterval === 0 });
+          videoFrame.close();
+
+          await waitForQueue();
+
+          if (f % 3 === 0 || f === totalFrames - 1) {
+            const pct = Math.round(((f + 1) / totalFrames) * 100);
+            recBtn.textContent = `Cancel Export (${pct}%)`;
+            recTimer.textContent = `EXP ${formatMMSS((f + 1) / fps)}/${totalLabel}`;
+            progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
+            progressThumb.style.left = `${(progress * 100).toFixed(1)}%`;
+            scrubber.value = String(Math.round(progress * 1000));
+            elapsedTimecode.textContent = formatMMSS(progress * prefs.durationSec);
+            // Yield so Cancel button and UI paint stay responsive on Android
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        }
+
+        if (exportCancelled) {
+          if (encoder.state !== "closed") { try { encoder.close(); } catch (_) {} }
+          activeEncoder = null;
+          return { cancelled: true };
+        }
+        if (encodeError) {
+          if (encoder.state !== "closed") { try { encoder.close(); } catch (_) {} }
+          activeEncoder = null;
+          throw encodeError;
+        }
+
+        recBtn.textContent = "Finalizing MP4…";
+        await encoder.flush();
+        encoder.close();
+        activeEncoder = null;
+        muxer.finalize();
+
+        const blob = new Blob([target.buffer], { type: "video/mp4" });
+        return { blob, ext: "mp4", durationSec: totalVideoSec };
+      }
+
+      async function exportWithMediaRecorderWebm(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad) {
+        return new Promise((resolve, reject) => {
+          let mimeType = pickWebmFallbackMime();
+          const stream = exportCanvas.captureStream(prefs.fps);
+          let recorder;
+          try {
+            const recOpts = { videoBitsPerSecond: prefs.bitrate };
+            if (mimeType) recOpts.mimeType = mimeType;
+            recorder = new MediaRecorder(stream, recOpts);
+          } catch (_) {
+            mimeType = "";
+            recorder = new MediaRecorder(stream);
+          }
+          activeRecorder = recorder;
+          const chunks = [];
+
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+          recorder.onerror = (e) => {
+            stream.getTracks().forEach((t) => t.stop());
+            reject(e.error || new Error("MediaRecorder failed"));
+          };
+          recorder.onstop = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            activeRecorder = null;
+            if (exportCancelled) {
+              resolve({ cancelled: true });
+              return;
+            }
+            const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+            resolve({ blob, ext: "webm", durationSec: prefs.durationSec + prefs.endHoldSec });
+          };
+
+          recStartPerf = performance.now();
+          const durationMs = prefs.durationSec * 1000;
+          const totalLabel = formatMMSS(prefs.durationSec);
+          let lastTripCamIdx = 0;
+          let targetCam = { ...activeCam };
+
+          recTimer.textContent = `EXP 00:00/${totalLabel}`;
+          recBtn.textContent = "Cancel Export (0%)";
+          setStatus(`Exporting WebM (${W}×${H})… keep this tab open.`);
+          recorder.start(250);
+
+          const tickExport = (now) => {
+            if (exportCancelled) return;
+            const elapsed = now - recStartPerf;
+            const progress = Math.min(1, elapsed / durationMs);
+            const idx = mapProgressToIndex(progress);
+            const cur = activeSegments[idx];
+
+            if (prefs.camera === "follow") {
+              activeCam = { centerLat: cur.lat, centerLng: cur.lng, zoom: Math.min(maxZoom, prefs.followZoom) };
+            } else if (prefs.camera === "trip") {
+              if (cur.tripIdx !== lastTripCamIdx) {
+                lastTripCamIdx = cur.tripIdx;
+                const tripPts = activeSegments.filter((p) => p.tripIdx === cur.tripIdx);
+                targetCam = computeBoundsCamera(tripPts.length ? tripPts : [cur], W, H, pad + 12 * scale, Math.min(12, maxZoom));
+              }
+              activeCam.centerLat += (targetCam.centerLat - activeCam.centerLat) * 0.08;
+              activeCam.centerLng += (targetCam.centerLng - activeCam.centerLng) * 0.08;
+              activeCam.zoom += (targetCam.zoom - activeCam.zoom) * 0.08;
+            }
+
+            drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, idx, progress);
+
+            currentProgress = progress;
+            const pct = Math.round(progress * 100);
+            recBtn.textContent = `Cancel Export (${pct}%)`;
+            recTimer.textContent = `EXP ${formatMMSS(progress * prefs.durationSec)}/${totalLabel}`;
+            progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
+            progressThumb.style.left = `${(progress * 100).toFixed(1)}%`;
+            scrubber.value = String(Math.round(progress * 1000));
+            elapsedTimecode.textContent = formatMMSS(progress * prefs.durationSec);
+
+            if (progress < 1) {
+              exportRaf = requestAnimationFrame(tickExport);
+            } else {
+              exportRaf = null;
+              const holdMs = prefs.endHoldSec * 1000;
+              recBtn.textContent = "Finishing…";
+              exportHoldTimeout = setTimeout(() => {
+                exportHoldTimeout = null;
+                if (recorder.state === "recording") recorder.stop();
+              }, Math.max(150, holdMs));
+            }
+          };
+
+          exportRaf = requestAnimationFrame(tickExport);
+        });
+      }
+
       async function startRecording() {
         if (!activeSegments.length) return;
         if (isRecording) {
@@ -3446,7 +3675,9 @@
         }
 
         const exportCanvas = document.createElement("canvas");
-        if (typeof exportCanvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+        const canWebCodecs = typeof VideoEncoder !== "undefined" && typeof VideoFrame !== "undefined" && typeof Mp4Muxer !== "undefined";
+        const canMediaRec = typeof exportCanvas.captureStream === "function" && typeof MediaRecorder !== "undefined";
+        if (!canWebCodecs && !canMediaRec) {
           setStatus("Direct video export is not supported in this browser. Try Chrome or Edge.", "error");
           return;
         }
@@ -3497,120 +3728,50 @@
             drawTilesOnContext(baseCanvas.getContext("2d", { alpha: false }), themeKey, cfg, fitCam, W, H, false);
           }
 
-          // Paint initial frame before starting MediaRecorder
-          drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, 0, 0);
+          drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, 0, 0, 0);
 
-          let { mimeType, ext } = pickExportMime();
-          const stream = exportCanvas.captureStream(prefs.fps);
-          let recorder;
-          try {
-            const recOpts = { videoBitsPerSecond: prefs.bitrate };
-            if (mimeType) recOpts.mimeType = mimeType;
-            recorder = new MediaRecorder(stream, recOpts);
-          } catch (_) {
-            // Fallback to browser default WebM if chosen codec fails on mobile WebView
-            mimeType = "video/webm";
-            ext = "webm";
-            try {
-              recorder = new MediaRecorder(stream, { mimeType });
-            } catch (__) {
-              mimeType = "";
-              recorder = new MediaRecorder(stream);
+          let result = null;
+          const wantsMp4 = prefs.exportFormat !== "webm";
+          const h264Cfg = wantsMp4 ? await findSupportedH264Config(W, H, prefs.fps, prefs.bitrate) : null;
+
+          if (h264Cfg) {
+            result = await exportWithWebCodecsMp4(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad, h264Cfg);
+          } else {
+            if (!canMediaRec) {
+              throw new Error("Neither WebCodecs H.264 nor MediaRecorder WebM is supported here.");
             }
+            if (prefs.exportFormat === "mp4") {
+              setStatus(`WebCodecs MP4 unavailable — falling back to WebM (${W}×${H})…`);
+            }
+            result = await exportWithMediaRecorderWebm(exportCanvas, ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, maxZoom, pad);
           }
-          activeRecorder = recorder;
-          const chunks = [];
 
-          recorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) chunks.push(e.data);
-          };
-
-          recorder.onstop = () => {
-            stream.getTracks().forEach((t) => t.stop());
-            if (exportCancelled) {
-              resetExportButton();
-              setStatus("Export cancelled.");
-              return;
-            }
-            const blob = new Blob(chunks, { type: mimeType || `video/${ext}` });
-            const url = URL.createObjectURL(blob);
-            const filename = `${slugify(hudTitle.textContent)}-${prefs.durationSec}s.${ext}`;
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            // Keep blob URL alive longer so Android Download Manager finishes safely
-            setTimeout(() => URL.revokeObjectURL(url), 60000);
-
-            const mb = (blob.size / (1024 * 1024)).toFixed(1);
+          if (!result || result.cancelled || exportCancelled) {
             resetExportButton();
-            applyProgressVisuals(1);
-            playBtn.textContent = `Replay (${prefs.durationSec}s)`;
-            setStatus(`Downloaded ${filename} (${mb} MB, ${W}×${H}).`, "success");
-          };
+            setStatus("Export cancelled.");
+            return;
+          }
 
-          recStartPerf = performance.now();
-          const durationMs = prefs.durationSec * 1000;
-          const totalLabel = formatMMSS(prefs.durationSec);
-          let lastTripCamIdx = 0;
-          let targetCam = { ...activeCam };
+          const { blob, ext, durationSec } = result;
+          const url = URL.createObjectURL(blob);
+          const filename = `${slugify(hudTitle.textContent)}-${prefs.durationSec}s.${ext}`;
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-          recTimer.textContent = `EXP 00:00/${totalLabel}`;
-          recBtn.textContent = "Cancel Export (0%)";
-          setStatus(`Exporting ${ext.toUpperCase()} directly (${W}×${H})… keep this tab open.`);
-          recorder.start(250);
-
-          const tickExport = (now) => {
-            if (exportCancelled) return;
-            const elapsed = now - recStartPerf;
-            const progress = Math.min(1, elapsed / durationMs);
-            const idx = mapProgressToIndex(progress);
-            const cur = activeSegments[idx];
-
-            if (prefs.camera === "follow") {
-              activeCam = { centerLat: cur.lat, centerLng: cur.lng, zoom: Math.min(maxZoom, prefs.followZoom) };
-            } else if (prefs.camera === "trip") {
-              if (cur.tripIdx !== lastTripCamIdx) {
-                lastTripCamIdx = cur.tripIdx;
-                const tripPts = activeSegments.filter((p) => p.tripIdx === cur.tripIdx);
-                targetCam = computeBoundsCamera(tripPts.length ? tripPts : [cur], W, H, pad + 12 * scale, Math.min(12, maxZoom));
-              }
-              activeCam.centerLat += (targetCam.centerLat - activeCam.centerLat) * 0.08;
-              activeCam.centerLng += (targetCam.centerLng - activeCam.centerLng) * 0.08;
-              activeCam.zoom += (targetCam.zoom - activeCam.zoom) * 0.08;
-            }
-
-            drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, idx, progress);
-
-            currentProgress = progress;
-            const pct = Math.round(progress * 100);
-            recBtn.textContent = `Cancel Export (${pct}%)`;
-            recTimer.textContent = `EXP ${formatMMSS(progress * prefs.durationSec)}/${totalLabel}`;
-            progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
-            progressThumb.style.left = `${(progress * 100).toFixed(1)}%`;
-            scrubber.value = String(Math.round(progress * 1000));
-            elapsedTimecode.textContent = formatMMSS(progress * prefs.durationSec);
-
-            if (progress < 1) {
-              exportRaf = requestAnimationFrame(tickExport);
-            } else {
-              exportRaf = null;
-              const holdMs = prefs.endHoldSec * 1000;
-              recBtn.textContent = "Finishing…";
-              exportHoldTimeout = setTimeout(() => {
-                exportHoldTimeout = null;
-                if (recorder.state === "recording") recorder.stop();
-              }, Math.max(150, holdMs));
-            }
-          };
-
-          exportRaf = requestAnimationFrame(tickExport);
+          const mb = (blob.size / (1024 * 1024)).toFixed(1);
+          resetExportButton();
+          applyProgressVisuals(1);
+          playBtn.textContent = `Replay (${prefs.durationSec}s)`;
+          setStatus(`Downloaded ${filename} (${mb} MB, ${W}×${H}, ${durationSec.toFixed(1)}s).`, "success");
         } catch (err) {
           console.error(err);
           resetExportButton();
-          setStatus("Video export failed in this browser. Try 720p WebM.", "error");
+          setStatus("Video export failed in this browser. Try 720p or WebM format.", "error");
         }
       }
 
