@@ -296,23 +296,25 @@
     .recording-badge {
       display: none;
       position: absolute;
-      top: 14px;
-      right: 14px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
       z-index: 650;
       align-items: center;
       gap: 6px;
-      background: rgba(127, 29, 29, 0.85);
-      border: 1px solid rgba(248, 113, 113, 0.5);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(248, 113, 113, 0.55);
       color: #fee2e2;
-      padding: 4px 10px;
+      padding: 6px 13px;
       border-radius: 99px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       font-family: var(--font-mono);
       pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
     }
     .stage-wrapper.is-recording .recording-badge { display: inline-flex; }
-    .stage-wrapper.is-recording:fullscreen .recording-badge { right: 74px; }
     .rec-dot {
       width: 7px;
       height: 7px;
@@ -1191,7 +1193,7 @@
           </div>
           <div class="transport-group">
             <button class="btn btn-secondary" id="fsBtn" type="button" disabled>Fullscreen &amp; Play</button>
-            <button class="btn btn-record" id="recBtn" type="button" disabled>Record Video (30s)</button>
+            <button class="btn btn-record" id="recBtn" type="button" disabled>Download Video (30s)</button>
           </div>
         </div>
       </div>
@@ -1450,7 +1452,24 @@
           </div>
 
           <div class="section">
-            <div class="section-title"><span>Video Export Settings</span></div>
+            <div class="section-title"><span>Direct Video Export</span></div>
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label" for="resolutionSelect">Resolution</label>
+                <select id="resolutionSelect">
+                  <option value="720p" selected>720p HD (Fast)</option>
+                  <option value="1080p">1080p Full HD</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="exportFormatSelect">Format</label>
+                <select id="exportFormatSelect">
+                  <option value="auto" selected>Auto (MP4/WebM)</option>
+                  <option value="mp4">MP4 (Best Mobile)</option>
+                  <option value="webm">WebM</option>
+                </select>
+              </div>
+            </div>
             <div class="field-row">
               <div class="field">
                 <label class="field-label" for="fpsSelect">Frame Rate</label>
@@ -1468,13 +1487,9 @@
                 </select>
               </div>
             </div>
-            <label class="toggle-row">
-              <span>Auto-fullscreen during record</span>
-              <span class="switch">
-                <input type="checkbox" id="autoFsRecToggle" checked />
-                <span class="switch-track"></span>
-              </span>
-            </label>
+            <p class="helper-note">
+              Renders directly in your browser without screen recording — works on Android &amp; desktop. Keep this tab open during export.
+            </p>
           </div>
         </div>
 
@@ -1485,9 +1500,6 @@
             <div class="field">
               <select id="themeSelect">
                 <option value="dark-osm">Dark Street (OSM Inverted)</option>
-                <option value="dark-carto">Dark Minimal (CartoDB)</option>
-                <option value="light-carto">Light Minimal (CartoDB)</option>
-                <option value="voyager-carto">Voyager Color (CartoDB)</option>
                 <option value="light-osm">Classic Light (OSM)</option>
                 <option value="topo">Terrain / Topo (OpenTopoMap)</option>
               </select>
@@ -1735,9 +1747,10 @@
         padding: 42,
         endHoldSec: 1.5,
         loop: false,
+        exportRes: "720p",
+        exportFormat: "auto",
         fps: 30,
         bitrate: 8000000,
-        autoFsRec: true,
         theme: "dark-osm",
         colorMode: "trip",
         palette: "vibrant",
@@ -1779,6 +1792,8 @@
           const merged = { ...DEFAULT_PREFS, ...parsed };
           // Enforce multiples of 10s between 10 and 120
           merged.durationSec = Math.min(120, Math.max(10, Math.round(merged.durationSec / 10) * 10));
+          // Fall back if a previously saved theme was removed
+          if (!["dark-osm", "light-osm", "topo"].includes(merged.theme)) merged.theme = DEFAULT_PREFS.theme;
           return merged;
         } catch (_) {
           return { ...DEFAULT_PREFS };
@@ -1797,37 +1812,25 @@
           url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
           options: { maxZoom: 19, className: "dark-osm-tiles" },
           attr: "© OpenStreetMap contributors",
-          isLight: false
-        },
-        "dark-carto": {
-          url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-          options: { maxZoom: 19, subdomains: "abcd" },
-          attr: "© OpenStreetMap · © CARTO",
-          isLight: false
-        },
-        "light-carto": {
-          url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-          options: { maxZoom: 19, subdomains: "abcd" },
-          attr: "© OpenStreetMap · © CARTO",
-          isLight: true
-        },
-        "voyager-carto": {
-          url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-          options: { maxZoom: 19, subdomains: "abcd" },
-          attr: "© OpenStreetMap · © CARTO",
-          isLight: true
+          isLight: false,
+          canvasFilter: "invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%)",
+          bgFill: "#0b1120"
         },
         "light-osm": {
           url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
           options: { maxZoom: 19 },
           attr: "© OpenStreetMap contributors",
-          isLight: true
+          isLight: true,
+          canvasFilter: "none",
+          bgFill: "#e8edf1"
         },
         "topo": {
           url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
           options: { maxZoom: 17, subdomains: "abc" },
           attr: "© OpenStreetMap · © OpenTopoMap",
-          isLight: true
+          isLight: true,
+          canvasFilter: "none",
+          bgFill: "#e4e7dc"
         }
       };
 
@@ -1868,6 +1871,10 @@
       let activeRecorder = null;
       let recTimerInterval = null;
       let recStartPerf = 0;
+      let exportCancelled = false;
+      let exportRaf = null;
+      let exportHoldTimeout = null;
+      const exportTileCache = new Map();
 
       // Map Overlay Refs
       let tripMainLines = [];
@@ -1957,9 +1964,10 @@
       const endHoldSlider = $("endHoldSlider");
       const endHoldVal = $("endHoldVal");
       const loopToggle = $("loopToggle");
+      const resolutionSelect = $("resolutionSelect");
+      const exportFormatSelect = $("exportFormatSelect");
       const fpsSelect = $("fpsSelect");
       const bitrateSelect = $("bitrateSelect");
-      const autoFsRecToggle = $("autoFsRecToggle");
 
       // Style controls
       const themeSelect = $("themeSelect");
@@ -2639,7 +2647,7 @@
           playBtn.textContent = currentProgress >= 1 ? `Replay (${sec}s)` : `Play (${sec}s)`;
         }
         if (!isRecording) {
-          recBtn.textContent = `Record Video (${sec}s)`;
+          recBtn.textContent = `Download Video (${sec}s)`;
         }
         elapsedTimecode.textContent = formatMMSS(currentProgress * sec);
       }
@@ -2935,34 +2943,581 @@
         playBtn.textContent = currentProgress >= 1 ? `Replay (${prefs.durationSec}s)` : "Resume";
       }
 
-      // --- Video Recording (.webm) ---
+      // --- Direct Canvas Video Export (Works on Android & Desktop, No Screen Recording) ---
+      function getExportDimensions() {
+        const shortSide = prefs.exportRes === "1080p" ? 1080 : 720;
+        switch (prefs.ratio) {
+          case "16:9": return { width: Math.round((shortSide * 16) / 9 / 2) * 2, height: shortSide };
+          case "4:5":  return { width: shortSide, height: Math.round((shortSide * 5) / 4 / 2) * 2 };
+          case "1:1":  return { width: shortSide, height: shortSide };
+          case "9:16":
+          default:     return { width: shortSide, height: Math.round((shortSide * 16) / 9 / 2) * 2 };
+        }
+      }
+
+      function pickExportMime() {
+        const mp4List = [
+          "video/mp4;codecs=avc1.42E01E",
+          "video/mp4;codecs=avc1",
+          "video/mp4"
+        ];
+        const webmList = [
+          "video/webm;codecs=vp9",
+          "video/webm;codecs=vp8",
+          "video/webm"
+        ];
+        let candidates = [...mp4List, ...webmList];
+        if (prefs.exportFormat === "webm") candidates = [...webmList, ...mp4List];
+        else if (prefs.exportFormat === "mp4") candidates = [...mp4List, ...webmList];
+
+        const chosen = candidates.find((m) => {
+          try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
+        }) || "";
+        const ext = chosen.startsWith("video/mp4") ? "mp4" : "webm";
+        return { mimeType: chosen, ext };
+      }
+
+      function lngToWorldX(lng, zoom) {
+        return ((lng + 180) / 360) * 256 * Math.pow(2, zoom);
+      }
+
+      function latToWorldY(lat, zoom) {
+        const clamped = Math.max(-85.05112878, Math.min(85.05112878, lat));
+        const sin = Math.sin((clamped * Math.PI) / 180);
+        return (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * 256 * Math.pow(2, zoom);
+      }
+
+      function computeBoundsCamera(points, W, H, pad, maxZoom) {
+        if (!points.length) return { centerLat: 20.5937, centerLng: 78.9629, zoom: 5 };
+        let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+        for (const p of points) {
+          if (p.lat < minLat) minLat = p.lat;
+          if (p.lat > maxLat) maxLat = p.lat;
+          if (p.lng < minLng) minLng = p.lng;
+          if (p.lng > maxLng) maxLng = p.lng;
+        }
+        const availW = Math.max(64, W - pad * 2);
+        const availH = Math.max(64, H - pad * 2);
+        const dx0 = Math.max(1e-6, lngToWorldX(maxLng, 0) - lngToWorldX(minLng, 0));
+        const dy0 = Math.max(1e-6, latToWorldY(minLat, 0) - latToWorldY(maxLat, 0));
+        const zX = Math.log2(availW / dx0);
+        const zY = Math.log2(availH / dy0);
+        const zoom = Math.max(2, Math.min(maxZoom, Math.min(zX, zY)));
+        const cxWorld = (lngToWorldX(minLng, zoom) + lngToWorldX(maxLng, zoom)) / 2;
+        const cyWorld = (latToWorldY(maxLat, zoom) + latToWorldY(minLat, zoom)) / 2;
+        const scale = 256 * Math.pow(2, zoom);
+        const centerLng = (cxWorld / scale) * 360 - 180;
+        const n = Math.PI - (2 * Math.PI * cyWorld) / scale;
+        const centerLat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+        return { centerLat, centerLng, zoom };
+      }
+
+      function buildTileUrl(cfg, z, x, y) {
+        const subs = cfg.options?.subdomains || "abc";
+        const s = subs[Math.abs(x + y) % subs.length];
+        return cfg.url
+          .replace("{s}", s)
+          .replace("{r}", "")
+          .replace("{z}", String(z))
+          .replace("{x}", String(x))
+          .replace("{y}", String(y));
+      }
+
+      function fetchExportTile(themeKey, cfg, z, x, y) {
+        const maxTile = 1 << z;
+        const wrappedX = ((x % maxTile) + maxTile) % maxTile;
+        if (y < 0 || y >= maxTile) return Promise.resolve(null);
+        const key = `${themeKey}:${z}:${wrappedX}:${y}`;
+        if (exportTileCache.has(key)) return Promise.resolve(exportTileCache.get(key));
+
+        const inflightKey = `__p_${key}`;
+        if (exportTileCache.has(inflightKey)) return exportTileCache.get(inflightKey);
+
+        const promise = new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          const timer = setTimeout(() => {
+            exportTileCache.delete(inflightKey);
+            resolve(null);
+          }, 6000);
+          img.onload = () => {
+            clearTimeout(timer);
+            exportTileCache.delete(inflightKey);
+            exportTileCache.set(key, img);
+            // Bound memory usage on mobile devices
+            if (exportTileCache.size > 260) {
+              const firstKey = exportTileCache.keys().next().value;
+              if (firstKey && !firstKey.startsWith("__p_")) exportTileCache.delete(firstKey);
+            }
+            resolve(img);
+          };
+          img.onerror = () => {
+            clearTimeout(timer);
+            exportTileCache.delete(inflightKey);
+            resolve(null);
+          };
+          img.src = buildTileUrl(cfg, z, wrappedX, y);
+        });
+        exportTileCache.set(inflightKey, promise);
+        return promise;
+      }
+
+      function getVisibleTileList(cam, W, H, maxTileZ) {
+        const tileZ = Math.max(1, Math.min(maxTileZ, Math.round(cam.zoom)));
+        const tileScale = Math.pow(2, cam.zoom - tileZ);
+        const tilePx = 256 * tileScale;
+        const cx = lngToWorldX(cam.centerLng, tileZ);
+        const cy = latToWorldY(cam.centerLat, tileZ);
+        const left = cx - W / 2 / tileScale;
+        const top = cy - H / 2 / tileScale;
+        const right = cx + W / 2 / tileScale;
+        const bottom = cy + H / 2 / tileScale;
+        const minX = Math.floor(left / 256);
+        const maxX = Math.floor(right / 256);
+        const minY = Math.max(0, Math.floor(top / 256));
+        const maxY = Math.min((1 << tileZ) - 1, Math.floor(bottom / 256));
+        const list = [];
+        for (let ty = minY; ty <= maxY; ty++) {
+          for (let tx = minX; tx <= maxX; tx++) {
+            list.push({ z: tileZ, x: tx, y: ty });
+          }
+        }
+        return { list, tileZ, tileScale, tilePx, cx, cy };
+      }
+
+      async function preloadTilesForCamera(themeKey, cfg, cam, W, H, onProgress) {
+        const maxTileZ = cfg.options?.maxZoom || 18;
+        const { list } = getVisibleTileList(cam, W, H, maxTileZ);
+        if (!list.length) return;
+        let done = 0;
+        const concurrency = 6;
+        let idx = 0;
+        const workers = Array.from({ length: Math.min(concurrency, list.length) }, async () => {
+          while (idx < list.length && !exportCancelled) {
+            const t = list[idx++];
+            await fetchExportTile(themeKey, cfg, t.z, t.x, t.y);
+            done++;
+            if (onProgress) onProgress(done, list.length);
+          }
+        });
+        await Promise.all(workers);
+      }
+
+      function drawTilesOnContext(ctx, themeKey, cfg, cam, W, H, allowAsyncFetch = false) {
+        ctx.fillStyle = cfg.bgFill || "#0b1120";
+        ctx.fillRect(0, 0, W, H);
+
+        const maxTileZ = cfg.options?.maxZoom || 18;
+        const { list, tileZ, tileScale, tilePx, cx, cy } = getVisibleTileList(cam, W, H, maxTileZ);
+        const maxTile = 1 << tileZ;
+        const supportsFilter = "filter" in ctx;
+
+        ctx.save();
+        if (supportsFilter && cfg.canvasFilter && cfg.canvasFilter !== "none") {
+          ctx.filter = cfg.canvasFilter;
+        }
+        for (const t of list) {
+          const wrappedX = ((t.x % maxTile) + maxTile) % maxTile;
+          const key = `${themeKey}:${tileZ}:${wrappedX}:${t.y}`;
+          const img = exportTileCache.get(key);
+          if (img && !(img instanceof Promise)) {
+            const dx = W / 2 + (t.x * 256 - cx) * tileScale;
+            const dy = H / 2 + (t.y * 256 - cy) * tileScale;
+            ctx.drawImage(img, dx, dy, tilePx + 0.6, tilePx + 0.6);
+          } else if (allowAsyncFetch) {
+            fetchExportTile(themeKey, cfg, t.z, t.x, t.y);
+          }
+        }
+        ctx.restore();
+
+        // Fallback pixel inversion only if browser lacks ctx.filter (older WebViews)
+        if (!supportsFilter && cfg.canvasFilter && cfg.canvasFilter.includes("invert")) {
+          try {
+            const imgData = ctx.getImageData(0, 0, W, H);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              d[i] = Math.round((255 - d[i]) * 0.88);
+              d[i + 1] = Math.round((255 - d[i + 1]) * 0.88);
+              d[i + 2] = Math.round((255 - d[i + 2]) * 0.92);
+            }
+            ctx.putImageData(imgData, 0, 0);
+          } catch (_) {}
+        }
+      }
+
+      function drawHudOnCanvas(ctx, W, H, scale, cfg, cur, progress) {
+        const isLight = Boolean(cfg.isLight);
+        const inkPrimary = isLight ? "#0f172a" : "rgba(248, 250, 252, 0.95)";
+        const inkSoft = isLight ? "rgba(15, 23, 42, 0.8)" : "rgba(241, 245, 249, 0.85)";
+        const inkAttr = isLight ? "rgba(15, 23, 42, 0.65)" : "rgba(241, 245, 249, 0.58)";
+        const shadowCol = isLight ? "rgba(255, 255, 255, 0.92)" : "rgba(0, 0, 0, 0.88)";
+        const trackBg = isLight ? "rgba(15, 23, 42, 0.24)" : "rgba(255, 255, 255, 0.28)";
+        const thumbBorder = isLight ? "#ffffff" : "#f8fafc";
+        const accent = prefs.syncAccent ? cur.color : prefs.hudAccent;
+        const padX = 12 * scale;
+        const compact = prefs.hudLayout === "compact";
+
+        const setShadow = () => {
+          ctx.shadowColor = shadowCol;
+          ctx.shadowBlur = 6 * scale;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 1 * scale;
+        };
+        const clearShadow = () => {
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+        };
+
+        const topBaseY = prefs.hudLayout === "bottom" ? H - 62 * scale : 10 * scale;
+
+        ctx.save();
+        ctx.textBaseline = "top";
+        setShadow();
+
+        let rowY = topBaseY;
+        if (prefs.showDateRange && dateRangeLabel.textContent) {
+          const fs = (compact ? 9.5 : 10.5) * scale;
+          ctx.font = `600 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
+          ctx.fillStyle = inkPrimary;
+          ctx.textAlign = "center";
+          ctx.fillText(dateRangeLabel.textContent, W / 2, rowY);
+          rowY += fs * 1.4;
+        }
+
+        if (prefs.showTitle && hudTitle.textContent) {
+          const fs = (compact ? 10.5 : 12) * scale;
+          ctx.font = `700 ${fs}px "Inter", system-ui, sans-serif`;
+          ctx.fillStyle = inkPrimary;
+          ctx.textAlign = "left";
+          ctx.fillText(hudTitle.textContent, padX, rowY);
+          const sub = subtitleInput.value.trim();
+          if (sub) {
+            const sfs = 10 * scale;
+            ctx.font = `500 ${sfs}px "Inter", system-ui, sans-serif`;
+            ctx.fillStyle = inkSoft;
+            ctx.fillText(sub, padX, rowY + fs * 1.25);
+          }
+        }
+
+        if (prefs.showCurrentDate) {
+          const fs = (compact ? 10 : 11) * scale;
+          ctx.font = `600 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
+          ctx.fillStyle = inkPrimary;
+          ctx.textAlign = "right";
+          ctx.fillText(formatDateLabel(cur.time), W - padX, rowY);
+        }
+
+        // Bottom overlay: compact km readout + optional telemetry + thin slider + attribution
+        let botY = H - 12 * scale;
+        ctx.textBaseline = "bottom";
+
+        if (prefs.showAttr && cfg.attr) {
+          const afs = 9 * scale;
+          ctx.font = `400 ${afs}px "Inter", system-ui, sans-serif`;
+          ctx.fillStyle = inkAttr;
+          ctx.textAlign = "right";
+          ctx.fillText(cfg.attr, W - padX, botY);
+          botY -= afs * 1.55;
+        }
+
+        if (prefs.showProgress) {
+          const trackH = 3 * scale;
+          const trackW = W - padX * 2;
+          const trackY = botY - trackH;
+          clearShadow();
+          ctx.fillStyle = trackBg;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(padX, trackY, trackW, trackH, trackH / 2) : ctx.rect(padX, trackY, trackW, trackH);
+          ctx.fill();
+
+          const fillW = trackW * progress;
+          if (fillW > 0) {
+            ctx.fillStyle = accent;
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(padX, trackY, fillW, trackH, trackH / 2) : ctx.rect(padX, trackY, fillW, trackH);
+            ctx.fill();
+          }
+
+          // Thumb dot
+          const tx = padX + fillW;
+          const ty = trackY + trackH / 2;
+          ctx.fillStyle = accent;
+          ctx.strokeStyle = thumbBorder;
+          ctx.lineWidth = 1.5 * scale;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 4.5 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          botY = trackY - 7 * scale;
+          setShadow();
+        }
+
+        if (prefs.showCounter) {
+          const kmStr = formatDistance(cur.kmCum);
+          const kfs = (compact ? 14 : 16) * scale;
+          const ufs = (compact ? 10 : 11) * scale;
+          ctx.font = `700 ${kfs}px "JetBrains Mono", ui-monospace, monospace`;
+          ctx.fillStyle = inkPrimary;
+          ctx.textAlign = "left";
+          ctx.fillText(kmStr, padX, botY);
+          const kmW = ctx.measureText(kmStr).width;
+          ctx.font = `600 ${ufs}px "Inter", system-ui, sans-serif`;
+          ctx.fillStyle = inkSoft;
+          ctx.fillText(` ${prefs.unit}`, padX + kmW, botY - 0.8 * scale);
+        }
+
+        if (prefs.showTelemetry) {
+          const spd = prefs.unit === "mi" ? cur.speedKmh * KM_TO_MI : cur.speedKmh;
+          const unit = prefs.unit === "mi" ? "mph" : "km/h";
+          const actLabel = cur.activity && cur.activity !== "unknown" ? cur.activity.toUpperCase() : "";
+          const text = [actLabel, spd > 1 ? `${spd.toFixed(0)} ${unit}` : ""].filter(Boolean).join(" · ");
+          if (text) {
+            ctx.font = `500 ${10 * scale}px "JetBrains Mono", ui-monospace, monospace`;
+            ctx.fillStyle = inkSoft;
+            ctx.textAlign = "right";
+            ctx.fillText(text, W - padX, botY - 1 * scale);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, cam, targetIdx, progress) {
+        if (baseCanvas) {
+          ctx.drawImage(baseCanvas, 0, 0);
+        } else {
+          drawTilesOnContext(ctx, themeKey, cfg, cam, W, H, true);
+        }
+
+        if (!activeSegments.length) return;
+        const cur = activeSegments[targetIdx];
+        const baseOpacity = prefs.lineOpacity / 100;
+        const lineW = prefs.lineWidth * scale;
+        const cxWorld = lngToWorldX(cam.centerLng, cam.zoom);
+        const cyWorld = latToWorldY(cam.centerLat, cam.zoom);
+        const projX = (lng) => W / 2 + (lngToWorldX(lng, cam.zoom) - cxWorld);
+        const projY = (lat) => H / 2 + (latToWorldY(lat, cam.zoom) - cyWorld);
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        if (usesPerSegmentLines()) {
+          const startI = prefs.trailMode === "comet" ? Math.max(1, targetIdx - prefs.cometLen) : 1;
+          for (let i = startI; i <= targetIdx; i++) {
+            const prev = activeSegments[i - 1];
+            const pt = activeSegments[i];
+            if (pt.tripIdx !== prev.tripIdx) continue;
+            let op = baseOpacity;
+            if (prefs.trailMode === "comet") {
+              op = baseOpacity * ((i - (targetIdx - prefs.cometLen)) / Math.max(1, prefs.cometLen));
+            } else if (prefs.trailMode === "active-trip" && pt.tripIdx !== cur.tripIdx) {
+              continue;
+            } else if (prefs.trailMode === "dim" && pt.tripIdx !== cur.tripIdx) {
+              op = baseOpacity * 0.24;
+            }
+            ctx.globalAlpha = Math.max(0, Math.min(1, op));
+            ctx.strokeStyle = pt.color;
+            ctx.lineWidth = lineW;
+            ctx.beginPath();
+            ctx.moveTo(projX(prev.lng), projY(prev.lat));
+            ctx.lineTo(projX(pt.lng), projY(pt.lat));
+            ctx.stroke();
+          }
+        } else {
+          // Group contiguous trip slices for clean fast canvas strokes + glow
+          let tStart = 0;
+          while (tStart <= targetIdx) {
+            const tripIdx = activeSegments[tStart].tripIdx;
+            const tripColor = activeSegments[tStart].color;
+            let tEnd = tStart;
+            while (tEnd + 1 <= targetIdx && activeSegments[tEnd + 1].tripIdx === tripIdx) tEnd++;
+
+            const isCur = tripIdx === cur.tripIdx;
+            if (!(prefs.trailMode === "active-trip" && !isCur)) {
+              const op = prefs.trailMode === "dim" && !isCur ? baseOpacity * 0.24 : baseOpacity;
+              const drawPath = () => {
+                ctx.beginPath();
+                ctx.moveTo(projX(activeSegments[tStart].lng), projY(activeSegments[tStart].lat));
+                for (let k = tStart + 1; k <= tEnd; k++) {
+                  ctx.lineTo(projX(activeSegments[k].lng), projY(activeSegments[k].lat));
+                }
+                ctx.stroke();
+              };
+              if (prefs.glow && (prefs.trailMode !== "dim" || isCur)) {
+                ctx.globalAlpha = op * 0.22;
+                ctx.strokeStyle = tripColor;
+                ctx.lineWidth = lineW * 2.6;
+                drawPath();
+              }
+              ctx.globalAlpha = op;
+              ctx.strokeStyle = tripColor;
+              ctx.lineWidth = lineW;
+              drawPath();
+            }
+            tStart = tEnd + 1;
+          }
+        }
+        ctx.restore();
+
+        // Moving Head Marker
+        if (prefs.markerStyle !== "none") {
+          const mx = projX(cur.lng);
+          const my = projY(cur.lat);
+          const r = prefs.markerSize * scale;
+          ctx.save();
+          if (prefs.markerStyle === "pulse") {
+            const pulseFrac = ((performance.now() % 1400) / 1400);
+            ctx.strokeStyle = cur.color;
+            ctx.lineWidth = 2 * scale;
+            ctx.globalAlpha = (1 - pulseFrac) * 0.85;
+            ctx.beginPath();
+            ctx.arc(mx, my, r * (0.9 + pulseFrac * 1.9), 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = cur.color;
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.arc(mx, my, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else if (prefs.markerStyle === "ring") {
+            ctx.fillStyle = cur.color;
+            ctx.globalAlpha = 0.14;
+            ctx.beginPath();
+            ctx.arc(mx, my, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = cur.color;
+            ctx.lineWidth = 3 * scale;
+            ctx.beginPath();
+            ctx.arc(mx, my, r, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = cur.color;
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2 * scale;
+            ctx.beginPath();
+            ctx.arc(mx, my, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        drawHudOnCanvas(ctx, W, H, scale, cfg, cur, progress);
+      }
+
+      function cancelExport() {
+        exportCancelled = true;
+        if (exportRaf) { cancelAnimationFrame(exportRaf); exportRaf = null; }
+        if (exportHoldTimeout) { clearTimeout(exportHoldTimeout); exportHoldTimeout = null; }
+        if (activeRecorder && activeRecorder.state === "recording") {
+          try { activeRecorder.stop(); } catch (_) {}
+        }
+      }
+
+      function resetExportButton() {
+        isRecording = false;
+        exportCancelled = false;
+        activeRecorder = null;
+        clearInterval(recTimerInterval);
+        stage.classList.remove("is-recording");
+        recBtn.classList.remove("recording");
+        recBtn.disabled = !activeSegments.length;
+        recBtn.textContent = `Download Video (${prefs.durationSec}s)`;
+        playBtn.disabled = !activeSegments.length;
+        resetBtn.disabled = !activeSegments.length;
+        fsBtn.disabled = !activeSegments.length;
+        scrubber.disabled = !activeSegments.length;
+      }
+
       async function startRecording() {
-        if (!activeSegments.length || isRecording) return;
-        if (!navigator.mediaDevices?.getDisplayMedia) {
-          setStatus("Screen recording API is not supported in this browser.", "error");
+        if (!activeSegments.length) return;
+        if (isRecording) {
+          cancelExport();
+          setStatus("Export cancelled.");
           return;
         }
+
+        const exportCanvas = document.createElement("canvas");
+        if (typeof exportCanvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+          setStatus("Direct video export is not supported in this browser. Try Chrome or Edge.", "error");
+          return;
+        }
+
+        stopPlayback();
+        exportCancelled = false;
+        isRecording = true;
+        stage.classList.add("is-recording");
+        recBtn.classList.add("recording");
+        recBtn.disabled = false;
+        recBtn.textContent = "Preparing map…";
+        playBtn.disabled = true;
+        resetBtn.disabled = true;
+        fsBtn.disabled = true;
+        scrubber.disabled = true;
+
+        const { width: W, height: H } = getExportDimensions();
+        exportCanvas.width = W;
+        exportCanvas.height = H;
+        const ctx = exportCanvas.getContext("2d", { alpha: false });
+        const scale = Math.min(W, H) / 360;
+        const themeKey = prefs.theme;
+        const cfg = TILE_CONFIGS[themeKey] || TILE_CONFIGS["dark-osm"];
+        const maxZoom = cfg.options?.maxZoom || 18;
+        const pad = prefs.padding * scale;
+
+        const fitCam = computeBoundsCamera(activeSegments, W, H, pad, maxZoom);
+        let activeCam = { ...fitCam };
+        if (prefs.camera === "follow") {
+          activeCam = { centerLat: activeSegments[0].lat, centerLng: activeSegments[0].lng, zoom: Math.min(maxZoom, prefs.followZoom) };
+        } else if (prefs.camera === "trip") {
+          const tripPts = activeSegments.filter((p) => p.tripIdx === 0);
+          activeCam = computeBoundsCamera(tripPts.length ? tripPts : activeSegments, W, H, pad + 12 * scale, Math.min(12, maxZoom));
+        }
+
+        let baseCanvas = null;
         try {
-          setStatus(`Select "This Tab" to record your ${prefs.durationSec}s video…`);
-          const stream = await navigator.mediaDevices.getDisplayMedia({
-            video: {
-              displaySurface: "browser",
-              frameRate: { ideal: prefs.fps, max: prefs.fps }
-            },
-            audio: false,
-            preferCurrentTab: true
+          setStatus(`Loading map tiles for ${W}×${H} export…`);
+          await preloadTilesForCamera(themeKey, cfg, activeCam, W, H, (done, total) => {
+            recTimer.textContent = `TILES ${done}/${total}`;
           });
+          if (exportCancelled) { resetExportButton(); setStatus("Export cancelled."); return; }
 
-          const mimeCandidates = [
-            "video/webm;codecs=vp9",
-            "video/webm;codecs=vp8",
-            "video/webm"
-          ];
-          const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
-          const recOpts = { videoBitsPerSecond: prefs.bitrate };
-          if (mimeType) recOpts.mimeType = mimeType;
+          if (prefs.camera === "fit") {
+            baseCanvas = document.createElement("canvas");
+            baseCanvas.width = W;
+            baseCanvas.height = H;
+            drawTilesOnContext(baseCanvas.getContext("2d", { alpha: false }), themeKey, cfg, fitCam, W, H, false);
+          }
 
-          const recorder = new MediaRecorder(stream, recOpts);
+          // Paint initial frame before starting MediaRecorder
+          drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, 0, 0);
+
+          let { mimeType, ext } = pickExportMime();
+          const stream = exportCanvas.captureStream(prefs.fps);
+          let recorder;
+          try {
+            const recOpts = { videoBitsPerSecond: prefs.bitrate };
+            if (mimeType) recOpts.mimeType = mimeType;
+            recorder = new MediaRecorder(stream, recOpts);
+          } catch (_) {
+            // Fallback to browser default WebM if chosen codec fails on mobile WebView
+            mimeType = "video/webm";
+            ext = "webm";
+            try {
+              recorder = new MediaRecorder(stream, { mimeType });
+            } catch (__) {
+              mimeType = "";
+              recorder = new MediaRecorder(stream);
+            }
+          }
           activeRecorder = recorder;
           const chunks = [];
 
@@ -2971,66 +3526,91 @@
           };
 
           recorder.onstop = () => {
-            isRecording = false;
-            activeRecorder = null;
-            clearInterval(recTimerInterval);
-            stage.classList.remove("is-recording");
             stream.getTracks().forEach((t) => t.stop());
-
-            const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+            if (exportCancelled) {
+              resetExportButton();
+              setStatus("Export cancelled.");
+              return;
+            }
+            const blob = new Blob(chunks, { type: mimeType || `video/${ext}` });
             const url = URL.createObjectURL(blob);
-            const filename = `${slugify(hudTitle.textContent)}-${prefs.durationSec}s.webm`;
+            const filename = `${slugify(hudTitle.textContent)}-${prefs.durationSec}s.${ext}`;
             const a = document.createElement("a");
             a.href = url;
             a.download = filename;
+            document.body.appendChild(a);
             a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            a.remove();
+            // Keep blob URL alive longer so Android Download Manager finishes safely
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
 
-            setStatus(`Saved ${filename} (${(blob.size / (1024 * 1024)).toFixed(1)} MB).`, "success");
-            recBtn.classList.remove("recording");
-            recBtn.disabled = false;
-            recBtn.textContent = `Record Video (${prefs.durationSec}s)`;
+            const mb = (blob.size / (1024 * 1024)).toFixed(1);
+            resetExportButton();
+            applyProgressVisuals(1);
+            playBtn.textContent = `Replay (${prefs.durationSec}s)`;
+            setStatus(`Downloaded ${filename} (${mb} MB, ${W}×${H}).`, "success");
           };
 
-          // Allow user stopping share via browser bar
-          stream.getVideoTracks()[0].addEventListener("ended", () => {
-            if (recorder.state === "recording") recorder.stop();
-          });
+          recStartPerf = performance.now();
+          const durationMs = prefs.durationSec * 1000;
+          const totalLabel = formatMMSS(prefs.durationSec);
+          let lastTripCamIdx = 0;
+          let targetCam = { ...activeCam };
 
-          isRecording = true;
-          stage.classList.add("is-recording");
-          recBtn.classList.add("recording");
-          recBtn.disabled = true;
-          recBtn.textContent = "Recording…";
+          recTimer.textContent = `EXP 00:00/${totalLabel}`;
+          recBtn.textContent = "Cancel Export (0%)";
+          setStatus(`Exporting ${ext.toUpperCase()} directly (${W}×${H})… keep this tab open.`);
+          recorder.start(250);
 
-          if (prefs.autoFsRec) {
-            try { await stage.requestFullscreen(); } catch (_) {}
-          }
+          const tickExport = (now) => {
+            if (exportCancelled) return;
+            const elapsed = now - recStartPerf;
+            const progress = Math.min(1, elapsed / durationMs);
+            const idx = mapProgressToIndex(progress);
+            const cur = activeSegments[idx];
 
-          resetAnimationState(true);
-          setTimeout(() => {
-            map.invalidateSize();
-            if (prefs.camera === "fit") fitToAllData();
-            recStartPerf = performance.now();
-            recTimer.textContent = "REC 00:00";
-            recTimerInterval = setInterval(() => {
-              recTimer.textContent = "REC " + formatMMSS((performance.now() - recStartPerf) / 1000);
-            }, 250);
-            recorder.start(250);
-            startPlayback(() => {
-              setTimeout(() => {
+            if (prefs.camera === "follow") {
+              activeCam = { centerLat: cur.lat, centerLng: cur.lng, zoom: Math.min(maxZoom, prefs.followZoom) };
+            } else if (prefs.camera === "trip") {
+              if (cur.tripIdx !== lastTripCamIdx) {
+                lastTripCamIdx = cur.tripIdx;
+                const tripPts = activeSegments.filter((p) => p.tripIdx === cur.tripIdx);
+                targetCam = computeBoundsCamera(tripPts.length ? tripPts : [cur], W, H, pad + 12 * scale, Math.min(12, maxZoom));
+              }
+              activeCam.centerLat += (targetCam.centerLat - activeCam.centerLat) * 0.08;
+              activeCam.centerLng += (targetCam.centerLng - activeCam.centerLng) * 0.08;
+              activeCam.zoom += (targetCam.zoom - activeCam.zoom) * 0.08;
+            }
+
+            drawExportFrame(ctx, baseCanvas, themeKey, cfg, W, H, scale, activeCam, idx, progress);
+
+            currentProgress = progress;
+            const pct = Math.round(progress * 100);
+            recBtn.textContent = `Cancel Export (${pct}%)`;
+            recTimer.textContent = `EXP ${formatMMSS(progress * prefs.durationSec)}/${totalLabel}`;
+            progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
+            progressThumb.style.left = `${(progress * 100).toFixed(1)}%`;
+            scrubber.value = String(Math.round(progress * 1000));
+            elapsedTimecode.textContent = formatMMSS(progress * prefs.durationSec);
+
+            if (progress < 1) {
+              exportRaf = requestAnimationFrame(tickExport);
+            } else {
+              exportRaf = null;
+              const holdMs = prefs.endHoldSec * 1000;
+              recBtn.textContent = "Finishing…";
+              exportHoldTimeout = setTimeout(() => {
+                exportHoldTimeout = null;
                 if (recorder.state === "recording") recorder.stop();
-                if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-              }, 350);
-            }, true);
-          }, 320);
+              }, Math.max(150, holdMs));
+            }
+          };
+
+          exportRaf = requestAnimationFrame(tickExport);
         } catch (err) {
-          isRecording = false;
-          stage.classList.remove("is-recording");
-          recBtn.classList.remove("recording");
-          recBtn.disabled = !activeSegments.length;
-          recBtn.textContent = `Record Video (${prefs.durationSec}s)`;
-          setStatus("Recording cancelled or permission denied.");
+          console.error(err);
+          resetExportButton();
+          setStatus("Video export failed in this browser. Try 720p WebM.", "error");
         }
       }
 
@@ -3047,9 +3627,10 @@
         endHoldSlider.value = String(prefs.endHoldSec);
         endHoldVal.textContent = `${prefs.endHoldSec}s`;
         loopToggle.checked = prefs.loop;
+        resolutionSelect.value = prefs.exportRes;
+        exportFormatSelect.value = prefs.exportFormat;
         fpsSelect.value = String(prefs.fps);
         bitrateSelect.value = String(prefs.bitrate);
-        autoFsRecToggle.checked = prefs.autoFsRec;
 
         themeSelect.value = prefs.theme;
         colorModeSelect.value = prefs.colorMode;
@@ -3307,9 +3888,10 @@
         savePrefs();
       });
       loopToggle.addEventListener("change", () => { prefs.loop = loopToggle.checked; savePrefs(); });
+      resolutionSelect.addEventListener("change", () => { prefs.exportRes = resolutionSelect.value; savePrefs(); });
+      exportFormatSelect.addEventListener("change", () => { prefs.exportFormat = exportFormatSelect.value; savePrefs(); });
       fpsSelect.addEventListener("change", () => { prefs.fps = Number(fpsSelect.value); savePrefs(); });
       bitrateSelect.addEventListener("change", () => { prefs.bitrate = Number(bitrateSelect.value); savePrefs(); });
-      autoFsRecToggle.addEventListener("change", () => { prefs.autoFsRec = autoFsRecToggle.checked; savePrefs(); });
 
       // Style Controls
       themeSelect.addEventListener("change", () => {
