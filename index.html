@@ -1211,6 +1211,242 @@
     }
     .swatch-strip span { flex: 1; }
 
+    /* Info / Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .modal-backdrop.hidden { display: none; }
+
+    .modal-dialog {
+      width: min(100%, 640px);
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .modal-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-title-wrap h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      background: rgba(9, 13, 20, 0.35);
+    }
+
+    .modal-tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .modal-tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.02); }
+    .modal-tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-body::-webkit-scrollbar { width: 8px; }
+    .modal-body::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.22);
+      border-radius: 99px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
+    .modal-pane { display: none; flex-direction: column; gap: 12px; }
+    .modal-pane.active { display: flex; }
+
+    .guide-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .guide-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .guide-card h3 {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .guide-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 6px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .guide-steps {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      color: #cbd5e1;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .guide-steps li strong { color: var(--text); font-weight: 600; }
+    .guide-steps code, .guide-note code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 5px;
+      color: #e2e8f0;
+    }
+
+    .guide-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .guide-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .guide-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #cbd5e1;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 8px;
+    }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+
+    .shortcut-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .shortcut-item kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 1px 6px;
+    }
+
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .modal-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-size: 18px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .modal-close-btn:hover { background: var(--bg-elevated); color: var(--text); }
+
     /* Responsive */
     @media (max-width: 960px) {
       .workspace {
@@ -1264,6 +1500,14 @@
     </div>
 
     <div class="header-actions">
+      <button class="btn btn-ghost" id="infoBtn" type="button" aria-haspopup="dialog" aria-controls="infoModal" aria-label="How to export Timeline.json and use this app">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        Info
+      </button>
       <button class="btn btn-secondary" id="demoBtn" type="button">Try Demo Data</button>
       <label class="file-label" for="fileInput" id="loadLabel">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1960,6 +2204,138 @@
     </aside>
   </main>
 
+  <!-- Info / Help Guide Modal -->
+  <div class="modal-backdrop hidden" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <h2 id="infoModalTitle">Export Guide &amp; How to Use</h2>
+        </div>
+        <button class="modal-close-btn" id="infoCloseBtn" type="button" aria-label="Close guide">&times;</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist" aria-label="Guide sections">
+        <button class="modal-tab-btn active" type="button" role="tab" aria-selected="true" data-modal-tab="export" id="modalTabExport">Get Timeline.json</button>
+        <button class="modal-tab-btn" type="button" role="tab" aria-selected="false" data-modal-tab="usage" id="modalTabUsage">How to Use</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Pane 1: How to export Timeline.json -->
+        <div class="modal-pane active" id="modalPaneExport" role="tabpanel" aria-labelledby="modalTabExport">
+          <p class="guide-note">
+            Google Maps stores Timeline history on your phone or tablet. Export it as a JSON file using the steps for your device, then click <strong>Load Timeline.json</strong> at the top.
+          </p>
+
+          <div class="guide-card">
+            <div class="guide-card-head">
+              <h3>Android (Phone &amp; Tablet)</h3>
+              <span class="guide-tag">Timeline.json</span>
+            </div>
+            <ol class="guide-steps">
+              <li>Open your phone's <strong>Settings</strong> app <em>(not Google Maps settings)</em>.</li>
+              <li>Go to <strong>Location &rarr; Location services &rarr; Timeline</strong>. <em>If your menu differs, search Settings for "Timeline".</em></li>
+              <li>Tap <strong>Export Timeline data</strong> &rarr; <strong>Continue</strong>.</li>
+              <li>Verify your screen lock if prompted, pick a folder like <strong>Downloads</strong>, and tap <strong>Save</strong>.</li>
+              <li>Wait for the <strong>Export complete</strong> notification, then load the saved <code>Timeline.json</code> here.</li>
+            </ol>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-head">
+              <h3>iPhone &amp; iPad (iOS)</h3>
+              <span class="guide-tag">location-history.json</span>
+            </div>
+            <ol class="guide-steps">
+              <li>Open the <strong>Google Maps</strong> app.</li>
+              <li>Tap your <strong>profile picture / initial &rarr; Settings &rarr; Location &amp; Privacy</strong> <em>(older app versions label this "Personal content")</em>.</li>
+              <li>Tap <strong>Export Timeline data</strong>.</li>
+              <li>In the share sheet, choose <strong>Save to Files</strong>, pick a folder (e.g. <em>On My iPhone</em> or <em>iCloud Drive</em>), and tap <strong>Save</strong>.</li>
+              <li>Load the saved <code>location-history.json</code> file here.</li>
+            </ol>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-head">
+              <h3>Desktop / PC &amp; Older Archives</h3>
+              <span class="guide-tag">Google Takeout</span>
+            </div>
+            <ol class="guide-steps">
+              <li><strong>Recent data:</strong> Export the JSON on your Android or iPhone first, then send it to your computer via USB, Quick Share / AirDrop, or Google Drive.</li>
+              <li><strong>Older pre-migration archives:</strong> Visit <code>takeout.google.com</code>, select <strong>Location History (Timeline)</strong>, download and unzip it, then load <code>Records.json</code> or any monthly file inside <code>Semantic Location History/</code>.</li>
+            </ol>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-head">
+              <h3>Supported Formats</h3>
+            </div>
+            <div class="guide-chips">
+              <span class="guide-chip">Timeline.json (semanticSegments)</span>
+              <span class="guide-chip">location-history.json</span>
+              <span class="guide-chip">Semantic Location History (timelineObjects)</span>
+              <span class="guide-chip">Records.json (locations)</span>
+            </div>
+            <p class="guide-note">
+              Your JSON file is read in your browser tab and is not uploaded to a backend server. Map tiles and optional city names for detected stops are fetched directly from keyless public services.
+            </p>
+          </div>
+        </div>
+
+        <!-- Pane 2: How to use the webpage -->
+        <div class="modal-pane" id="modalPaneUsage" role="tabpanel" aria-labelledby="modalTabUsage">
+          <div class="guide-card">
+            <div class="guide-card-head">
+              <h3>Step-by-Step Workflow</h3>
+            </div>
+            <ol class="guide-steps">
+              <li><strong>Load data:</strong> Click <strong>Load Timeline.json</strong> to import your file, or click <strong>Try Demo Data</strong> to preview sample trips first.</li>
+              <li><strong>Period tab:</strong> Pick a preset (<code>All Time</code>, <code>Year</code>, <code>Month</code>, <code>Last 90d / 30d / 7d</code>) or custom <strong>From / To</strong> dates (plus optional exact time-of-day). Adjust trip gap, noise filter, distance cap, or activity filter.</li>
+              <li><strong>Video tab:</strong> Set video length from <strong>10s to 120s</strong> in 10-second steps, choose aspect ratio (<code>9:16</code>, <code>4:5</code>, <code>1:1</code>, <code>16:9</code>), pacing, camera mode, and end hold.</li>
+              <li><strong>Style tab:</strong> Choose a basemap theme (Dark Street, Classic Light, Terrain/Topo), color mode/palette, trail persistence, stroke width/opacity, glow halo, and marker style.</li>
+              <li><strong>Places tab:</strong> Toggle the non-overlapping <strong>left vertical city bar</strong>, select <strong>District</strong>, <strong>State</strong>, or <strong>Village/Place</strong> level, tune <strong>Change City Distance</strong>, and auto-detect or pick your <strong>Home City</strong> to hide it and repeated consecutive cities.</li>
+              <li><strong>Overlay tab:</strong> Customize title, subtitle, units (<code>km</code> / <code>mi</code>), date format, layout, accent color, and which transparent overlays appear over the map.</li>
+              <li><strong>Preview &amp; Download:</strong> Play/pause or scrub the timeline (or drag the thin bottom slider on the map). Click <strong>Download Video</strong> (<code>720p</code> or <code>1080p</code>) to save a fast-start <strong>MP4</strong> (or WebM fallback) ready for WhatsApp, Instagram, Gallery, or CapCut.</li>
+            </ol>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-head">
+              <h3>Keyboard Shortcuts</h3>
+            </div>
+            <div class="shortcut-grid">
+              <div class="shortcut-item"><span>Play / Pause</span><kbd>Space</kbd></div>
+              <div class="shortcut-item"><span>Reset</span><kbd>R</kbd></div>
+              <div class="shortcut-item"><span>Fullscreen</span><kbd>F</kbd></div>
+              <div class="shortcut-item"><span>Scrub &plusmn;5%</span><kbd>&larr; / &rarr;</kbd></div>
+              <div class="shortcut-item"><span>Close Guide</span><kbd>Esc</kbd></div>
+            </div>
+          </div>
+
+          <div class="guide-card">
+            <div class="guide-card-head">
+              <h3>Tips</h3>
+            </div>
+            <p class="guide-note">
+              &bull; Use <strong>Speed: 2x / 4x</strong> during preview to inspect long 60s&ndash;120s timelines quickly &mdash; exported videos always render at 1x exact length.<br />
+              &bull; Don't see <em>Export Timeline data</em> on your phone? Update Google Maps / Google Play Services and make sure <strong>Timeline</strong> is turned on.<br />
+              &bull; City names look cached or incomplete? Click <strong>Refresh Names</strong> in the <strong>Places</strong> tab.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="guide-note">Tip: Your customization settings are saved automatically in this browser.</span>
+        <button class="btn btn-primary btn-sm" id="infoGotItBtn" type="button">Got It</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       "use strict";
@@ -2164,6 +2540,10 @@
       const emptyHint = $("emptyHint");
       const statusEl = $("status");
       const fileInput = $("fileInput");
+      const infoBtn = $("infoBtn");
+      const infoModal = $("infoModal");
+      const infoCloseBtn = $("infoCloseBtn");
+      const infoGotItBtn = $("infoGotItBtn");
       const demoBtn = $("demoBtn");
       const demoBtnInline = $("demoBtnInline");
 
@@ -5112,8 +5492,49 @@
       // Record Video
       recBtn.addEventListener("click", startRecording);
 
+      // Info / Guide Modal
+      let lastFocusBeforeModal = null;
+      const openInfoModal = (defaultTab = "export") => {
+        lastFocusBeforeModal = document.activeElement;
+        infoModal.classList.remove("hidden");
+        setInfoModalTab(defaultTab);
+        infoCloseBtn.focus();
+      };
+      const closeInfoModal = () => {
+        if (infoModal.classList.contains("hidden")) return;
+        infoModal.classList.add("hidden");
+        if (lastFocusBeforeModal && typeof lastFocusBeforeModal.focus === "function") {
+          lastFocusBeforeModal.focus();
+        }
+      };
+      const setInfoModalTab = (tabName) => {
+        infoModal.querySelectorAll(".modal-tab-btn").forEach((b) => {
+          const active = b.dataset.modalTab === tabName;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        $("modalPaneExport").classList.toggle("active", tabName === "export");
+        $("modalPaneUsage").classList.toggle("active", tabName === "usage");
+      };
+
+      infoBtn.addEventListener("click", () => openInfoModal("export"));
+      infoCloseBtn.addEventListener("click", closeInfoModal);
+      infoGotItBtn.addEventListener("click", closeInfoModal);
+      infoModal.addEventListener("click", (e) => {
+        if (e.target === infoModal) closeInfoModal();
+      });
+      infoModal.querySelectorAll(".modal-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setInfoModalTab(btn.dataset.modalTab));
+      });
+
       // Keyboard Shortcuts
       document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !infoModal.classList.contains("hidden")) {
+          e.preventDefault();
+          closeInfoModal();
+          return;
+        }
+        if (!infoModal.classList.contains("hidden")) return;
         const tag = (e.target?.tagName || "").toLowerCase();
         if (tag === "input" || tag === "select" || tag === "textarea") return;
         if (!activeSegments.length) return;
