@@ -3,155 +3,408 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2026 Travel Timeline Player (9:16)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2338bdf8%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Crect width=%2724%27 height=%2724%27 rx=%276%27 fill=%27%23090d14%27 stroke=%27none%27/%3E%3Cpath d=%27M4 16l5-5 4 4 7-7%27/%3E%3Ccircle cx=%2720%27 cy=%278%27 r=%272%27 fill=%27%2338bdf8%27/%3E%3C/svg%3E" />
+  <title>Timeline Animator Studio — Google Maps Travel Video Maker</title>
+  <meta name="description" content="Turn your Google Maps Timeline JSON into customizable animated travel videos with chronological period selection, 10s–120s duration presets, aspect ratios, and direct WebM export. Runs 100% locally in your browser." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
+    :root {
+      color-scheme: dark;
+      --bg-app: #090d14;
+      --bg-panel: #101622;
+      --bg-surface: #161e2e;
+      --bg-elevated: #1d273b;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-solid: #0284c7;
+      --accent-hover: #0369a1;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --hud-accent: #38bdf8;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
     body {
-      background: #0b0f17;
-      color: #f1f5f9;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Top App Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-bar {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 0 4px;
+      max-width: 460px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-bar.error { color: #fca5a5; }
+    .status-bar.success { color: #6ee7b7; }
+
+    /* Buttons */
+    .btn, label.file-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:active:not(:disabled), label.file-label:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--accent-solid);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-file, label.file-label {
+      background: var(--success);
+      color: #052e16;
+    }
+    label.file-label:hover { background: var(--success-hover); color: #ecfdf5; }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-elevated); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-surface);
+      color: var(--text);
+    }
+
+    .btn-record {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-record:hover:not(:disabled) { background: var(--danger-hover); }
+
+    .btn-record.recording {
+      animation: rec-pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes rec-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 11.5px;
+    }
+
+    .btn-icon {
+      width: 34px;
+      padding: 0;
+    }
+
+    input[type="file"] { display: none; }
+
+    /* Main Workspace Layout */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Stage Column */
+    .stage-column {
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      padding: 16px;
-      gap: 14px;
+      justify-content: space-between;
+      padding: 16px 20px 14px;
+      gap: 12px;
+      min-width: 0;
+      min-height: 0;
+      background: radial-gradient(circle at 50% 35%, #131c2e 0%, var(--bg-app) 72%);
+      overflow: hidden;
     }
 
-    /* Controls Bar */
-    .controls {
+    .stage-viewport {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      background: #151c2c;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid #263149;
-      max-width: 600px;
-      width: 100%;
-    }
-    .btn {
-      background: #2563eb;
-      color: white;
-      border: none;
-      padding: 8px 13px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .btn:hover { background: #1d4ed8; }
-    .btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
-    .btn.secondary { background: #334155; }
-    .btn.secondary:hover { background: #475569; }
-    .btn.record { background: #dc2626; }
-    .btn.record:hover { background: #b91c1c; }
-    input[type="file"] { display: none; }
-    label.file-label {
-      background: #059669;
-      color: white;
-      padding: 8px 13px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    label.file-label:hover { background: #047857; }
-    .status {
-      font-size: 12px;
-      color: #94a3b8;
-      width: 100%;
-      text-align: center;
+      position: relative;
     }
 
-    /* 9:16 Vertical Stage */
+    /* Responsive Aspect-Ratio Stage */
     .stage-wrapper {
       position: relative;
-      width: 360px;
-      height: 640px;
-      max-height: 80vh;
+      height: 100%;
+      max-height: 68vh;
+      max-width: 100%;
       aspect-ratio: 9 / 16;
-      border-radius: 18px;
+      border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
-      border: 2px solid #1e293b;
-      background: #0f172a;
+      background: #0b1120;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
 
-    /* Fullscreen Mode: Clean 9:16 centered on black background */
+    .stage-wrapper[data-ratio="9:16"] { aspect-ratio: 9 / 16; height: min(68vh, 640px); width: auto; }
+    .stage-wrapper[data-ratio="4:5"]  { aspect-ratio: 4 / 5;  height: min(68vh, 620px); width: auto; }
+    .stage-wrapper[data-ratio="1:1"]  { aspect-ratio: 1 / 1;  height: min(66vh, 580px); width: auto; }
+    .stage-wrapper[data-ratio="16:9"] { aspect-ratio: 16 / 9; width: min(100%, 880px); height: auto; max-height: 66vh; }
+
+    /* Fullscreen Mode */
     .stage-wrapper:fullscreen {
-      width: auto;
-      height: 100vh;
-      max-height: 100vh;
-      aspect-ratio: 9 / 16;
       border-radius: 0;
       border: none;
-      margin: 0 auto;
+      margin: auto;
+      max-height: 100vh;
+      max-width: 100vw;
+      box-shadow: none;
     }
+    .stage-wrapper[data-ratio="9:16"]:fullscreen,
+    .stage-wrapper[data-ratio="4:5"]:fullscreen,
+    .stage-wrapper[data-ratio="1:1"]:fullscreen {
+      height: 100vh;
+      width: auto;
+    }
+    .stage-wrapper[data-ratio="16:9"]:fullscreen {
+      width: 100vw;
+      height: auto;
+      max-height: 100vh;
+    }
+
     .exit-fs-btn {
       display: none;
       position: absolute;
-      top: 16px;
-      right: 16px;
-      z-index: 600;
-      background: rgba(15, 23, 42, 0.75);
-      color: #f1f5f9;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 6px 10px;
+      top: 14px;
+      right: 14px;
+      z-index: 700;
+      background: rgba(9, 13, 20, 0.78);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 6px 12px;
       border-radius: 8px;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .stage-wrapper:fullscreen .exit-fs-btn {
-      display: block;
+    .stage-wrapper:fullscreen .exit-fs-btn { display: inline-flex; }
+
+    .recording-badge {
+      display: none;
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 650;
+      align-items: center;
+      gap: 6px;
+      background: rgba(127, 29, 29, 0.85);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #fee2e2;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      pointer-events: none;
+    }
+    .stage-wrapper.is-recording .recording-badge { display: inline-flex; }
+    .stage-wrapper.is-recording:fullscreen .recording-badge { right: 74px; }
+    .rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: rec-pulse 1s ease-in-out infinite;
     }
 
     #map {
       width: 100%;
       height: 100%;
-      background: #0f172a;
+      background: #0b1120;
     }
+
     .dark-osm-tiles {
-      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
     }
 
     /* HUD Overlays */
     .hud-top {
       position: absolute;
-      top: 18px;
+      top: 16px;
       left: 16px;
       right: 16px;
       z-index: 500;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      gap: 8px;
       pointer-events: none;
     }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 500;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stage-wrapper.hud-light .badge,
+    .stage-wrapper.hud-light .counter-card {
+      background: rgba(255, 255, 255, 0.86);
+      border-color: rgba(15, 23, 42, 0.14);
+      color: #0f172a;
+    }
+    .stage-wrapper.hud-light .year-title { color: #0f172a; }
+    .stage-wrapper.hud-light .subtitle-text,
+    .stage-wrapper.hud-light .date-sub,
+    .stage-wrapper.hud-light .trip-count,
+    .stage-wrapper.hud-light .clock-sub { color: #334155; }
+    .stage-wrapper.hud-light .trip-pill { color: #0f172a; }
+    .stage-wrapper.hud-light .progress-track { background: rgba(15, 23, 42, 0.16); }
+    .stage-wrapper.hud-light .hud-attribution { color: rgba(15, 23, 42, 0.65); }
+
     .badge {
-      background: rgba(15, 23, 42, 0.82);
-      backdrop-filter: blur(8px);
+      background: rgba(9, 13, 20, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 8px 12px;
+      padding: 9px 13px;
       border-radius: 12px;
+      max-width: 85%;
     }
+
     .year-title {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 800;
-      letter-spacing: 0.5px;
-      color: #fff;
+      letter-spacing: 0.03em;
+      color: #f8fafc;
+      line-height: 1.15;
     }
-    .date-sub {
-      font-size: 12px;
+
+    .subtitle-text {
+      font-size: 11px;
       color: #cbd5e1;
       margin-top: 2px;
-      font-variant-numeric: tabular-nums;
+      font-weight: 500;
     }
+
+    .date-sub {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+    }
+
     .trip-pill {
       display: inline-flex;
       align-items: center;
@@ -161,52 +414,72 @@
       font-weight: 600;
       color: #e2e8f0;
     }
+
     .trip-dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       display: inline-block;
+      flex-shrink: 0;
     }
 
-    .hud-bottom {
-      position: absolute;
-      bottom: 20px;
-      left: 16px;
-      right: 16px;
-      z-index: 500;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
     .counter-card {
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 14px;
-      padding: 12px 16px;
+      background: rgba(9, 13, 20, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 13px;
+      padding: 11px 14px;
       display: flex;
       justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .counter-left {
+      display: flex;
       align-items: baseline;
+      gap: 4px;
+      min-width: 0;
     }
+
     .km-value {
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 800;
+      font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      color: #38bdf8;
+      color: var(--hud-accent);
+      line-height: 1;
+      letter-spacing: -0.02em;
     }
+
     .km-unit {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       color: #94a3b8;
-      margin-left: 4px;
     }
-    .trip-count {
-      font-size: 12px;
-      color: #cbd5e1;
-      font-weight: 600;
+
+    .counter-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
       text-align: right;
     }
+
+    .trip-count {
+      font-size: 12px;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .clock-sub {
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
     .progress-track {
       width: 100%;
       height: 5px;
@@ -214,1011 +487,2998 @@
       border-radius: 99px;
       overflow: hidden;
     }
+
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
-      transition: width 0.05s linear;
-    }
-    .attribution-note {
-      font-size: 10px;
-      color: #64748b;
-      text-align: center;
-    }
-  </style>
-</head>
-<body>
-
-  <div class="controls">
-    <label class="file-label" for="fileInput">1. Load Timeline.json</label>
-    <input type="file" id="fileInput" accept=".json" />
-    <button class="btn" id="playBtn" disabled>2. Play (28s)</button>
-    <button class="btn secondary" id="fsBtn" disabled>Fullscreen &amp; Play</button>
-    <button class="btn record" id="recBtn" disabled>Record Video (28s)</button>
-    <button class="btn secondary" id="resetBtn" disabled>Reset</button>
-    <button class="btn secondary" id="styleBtn">Theme: Dark</button>
-    <div class="status" id="status">Select your full Google Maps Timeline JSON file to filter &amp; animate 2026.</div>
-  </div>
-
-  <div class="stage-wrapper" id="stage">
-    <button class="exit-fs-btn" id="exitFsBtn">Exit</button>
-    <div id="map"></div>
-
-    <div class="hud-top">
-      <div class="badge">
-        <div class="year-title">2026 TRAVELS</div>
-        <div class="date-sub" id="dateLabel">Waiting for file…</div>
-        <div class="trip-pill" id="tripPill" style="display:none;">
-          <span class="trip-dot" id="tripDot"></span>
-          <span id="tripLabel">Trip 1</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="hud-bottom">
-      <div class="counter-card">
-        <div>
-          <span class="km-value" id="kmCounter">0.0</span>
-          <span class="km-unit">km</span>
-        </div>
-        <div class="trip-count" id="tripCountLabel">0 trips</div>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="progressBar"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="attribution-note">
-    Map tiles: © OpenStreetMap contributors (Free, No API Key). Data is processed locally in your browser.
-  </div>
-
-  <script>
-    // --- Configuration ---
-    const TARGET_YEAR = 2026;
-    const DURATION_MS = 28000; // 28 seconds
-    const TRIP_GAP_HOURS = 18; // New trip if time gap > 18h between segments
-    const PALETTE = [
-      "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa",
-      "#fb7185", "#2dd4bf", "#f97316", "#60a5fa", "#c084fc",
-      "#4ade80", "#facc15", "#e879f9", "#22d3ee", "#fb923c"
-    ];
-
-    // --- Map Setup (Keyless OpenStreetMap) ---
-    const tileLayers = {
-      dark: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        className: "dark-osm-tiles",
-        attribution: "© OpenStreetMap contributors"
-      }),
-      light: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "© OpenStreetMap contributors"
-      })
-    };
-
-    const map = L.map("map", {
-      zoomControl: false,
-      attributionControl: false,
-      center: [12.9716, 77.5946],
-      zoom: 6
-    });
-    let currentTheme = "dark";
-    tileLayers.dark.addTo(map);
-
-    // --- State ---
-    let allSegments = [];
-    let totalKm = 0;
-    let totalTrips = 0;
-    let animFrame = null;
-    let startTimePerf = null;
-    let drawnLayers = [];
-    let tripPolylines = [];
-    let headMarker = null;
-
-    // --- UI Elements ---
-    const stage = document.getElementById("stage");
-    const fileInput = document.getElementById("fileInput");
-    const playBtn = document.getElementById("playBtn");
-    const fsBtn = document.getElementById("fsBtn");
-    const exitFsBtn = document.getElementById("exitFsBtn");
-    const recBtn = document.getElementById("recBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const styleBtn = document.getElementById("styleBtn");
-    const statusEl = document.getElementById("status");
-    const dateLabel = document.getElementById("dateLabel");
-    const kmCounter = document.getElementById("kmCounter");
-    const tripCountLabel = document.getElementById("tripCountLabel");
-    const progressBar = document.getElementById("progressBar");
-    const tripPill = document.getElementById("tripPill");
-    const tripDot = document.getElementById("tripDot");
-    const tripLabel = document.getElementById("tripLabel");
-
-    // --- Helpers ---
-    function parseLatLng(str) {
-      if (!str || typeof str !== "string") return null;
-      const parts = str.replace(/°/g, "").split(",").map(s => parseFloat(s.trim()));
-      if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
-      return [parts[0], parts[1]];
+      background: var(--hud-accent);
+      border-radius: 99px;
     }
 
-    function haversineKm(a, b) {
-      const toRad = d => (d * Math.PI) / 180;
-      const R = 6371;
-      const dLat = toRad(b[0] - a[0]);
-      const dLon = toRad(b[1] - a[1]);
-      const lat1 = toRad(a[0]);
-      const lat2 = toRad(b[0]);
-      const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    .hud-attribution {
+      font-size: 9.5px;
+      color: rgba(203, 213, 225, 0.65);
+      text-align: right;
+      line-height: 1;
     }
 
-    function formatDate(ts) {
-      return new Date(ts).toLocaleDateString("en-IN", {
-        day: "2-digit", month: "short", year: "numeric"
-      });
+    .stage-wrapper.layout-compact .year-title { font-size: 14px; }
+    .stage-wrapper.layout-compact .km-value { font-size: 22px; }
+    .stage-wrapper.layout-compact .badge { padding: 7px 10px; }
+    .stage-wrapper.layout-compact .counter-card { padding: 8px 11px; }
+
+    .stage-wrapper.layout-bottom .hud-top {
+      top: auto;
+      bottom: 92px;
+    }
+    .stage-wrapper.layout-bottom .badge {
+      padding: 7px 11px;
     }
 
-    function clearMapOverlays() {
-      drawnLayers.forEach(l => map.removeLayer(l));
-      drawnLayers = [];
-      tripPolylines = [];
-      if (headMarker) {
-        map.removeLayer(headMarker);
-        headMarker = null;
-      }
-    }
-
-    function fitToData() {
-      if (!allSegments.length) return;
-      const bounds = L.latLngBounds(allSegments.map(p => [p.lat, p.lng]));
-      map.invalidateSize();
-      map.fitBounds(bounds, { padding: [36, 36] });
-    }
-
-    // --- Parse Timeline JSON ---
-    function extract2026Points(data) {
-      const rawPoints = [];
-      const segments = data.semanticSegments || [];
-
-      for (const seg of segments) {
-        const sTime = seg.startTime || "";
-        if (!sTime.startsWith(String(TARGET_YEAR))) continue;
-
-        if (Array.isArray(seg.timelinePath)) {
-          for (const p of seg.timelinePath) {
-            const coords = parseLatLng(p.point);
-            const t = p.time ? Date.parse(p.time) : Date.parse(sTime);
-            if (coords && !isNaN(t)) rawPoints.push({ lat: coords[0], lng: coords[1], time: t });
-          }
-        }
-
-        if (seg.activity) {
-          const st = parseLatLng(seg.activity.start?.latLng);
-          const en = parseLatLng(seg.activity.end?.latLng);
-          const t1 = Date.parse(seg.startTime);
-          const t2 = Date.parse(seg.endTime || seg.startTime);
-          if (st && !isNaN(t1)) rawPoints.push({ lat: st[0], lng: st[1], time: t1 });
-        <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2026 Travel Timeline Player (9:16)</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #0b0f17;
-      color: #f1f5f9;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /* Empty-State Hint over Map */
+    .empty-hint {
+      position: absolute;
+      inset: 0;
+      z-index: 450;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
-      padding: 16px;
+      padding: 20px;
+      pointer-events: none;
+    }
+    .empty-hint.hidden { display: none; }
+    .empty-hint-card {
+      background: rgba(9, 13, 20, 0.86);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 18px 20px;
+      max-width: 270px;
+      text-align: center;
+      pointer-events: auto;
+    }
+    .empty-hint-card h2 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .empty-hint-card p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .empty-hint-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Pulsing head marker */
+    .pulse-head-icon {
+      position: relative;
+      width: 18px;
+      height: 18px;
+    }
+    .pulse-head-core {
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+    }
+    .pulse-head-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      opacity: 0.7;
+      animation: head-pulse 1.4s ease-out infinite;
+    }
+    @keyframes head-pulse {
+      0% { transform: scale(0.6); opacity: 0.85; }
+      100% { transform: scale(1.85); opacity: 0; }
+    }
+
+    /* Transport Bar */
+    .transport {
+      width: 100%;
+      max-width: 780px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timecode {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 42px;
+    }
+    .timecode.end { text-align: right; }
+
+    .scrubber {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--bg-elevated);
+      outline: none;
+      cursor: pointer;
+    }
+    .scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #090d14;
+      cursor: pointer;
+    }
+    .scrubber::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #090d14;
+      cursor: pointer;
+    }
+    .scrubber:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .transport-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .transport-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Sidebar Control Panel */
+    .sidebar {
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 11px 6px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.02); }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
       gap: 14px;
     }
 
-    /* Controls Bar */
-    .controls {
+    .sidebar-scroll::-webkit-scrollbar { width: 8px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 99px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
+    .tab-pane { display: none; flex-direction: column; gap: 14px; }
+    .tab-pane.active { display: flex; }
+
+    .section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
-      background: #151c2c;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid #263149;
-      max-width: 600px;
-      width: 100%;
-    }
-    .btn {
-      background: #2563eb;
-      color: white;
-      border: none;
-      padding: 8px 13px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .btn:hover { background: #1d4ed8; }
-    .btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
-    .btn.secondary { background: #334155; }
-    .btn.secondary:hover { background: #475569; }
-    .btn.record { background: #dc2626; }
-    .btn.record:hover { background: #b91c1c; }
-    input[type="file"] { display: none; }
-    label.file-label {
-      background: #059669;
-      color: white;
-      padding: 8px 13px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    label.file-label:hover { background: #047857; }
-    .status {
-      font-size: 12px;
-      color: #94a3b8;
-      width: 100%;
-      text-align: center;
-    }
-
-    /* 9:16 Vertical Stage */
-    .stage-wrapper {
-      position: relative;
-      width: 360px;
-      height: 640px;
-      max-height: 80vh;
-      aspect-ratio: 9 / 16;
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
-      border: 2px solid #1e293b;
-      background: #0f172a;
-    }
-
-    /* Fullscreen Mode: Clean 9:16 centered on black background */
-    .stage-wrapper:fullscreen {
-      width: auto;
-      height: 100vh;
-      max-height: 100vh;
-      aspect-ratio: 9 / 16;
-      border-radius: 0;
-      border: none;
-      margin: 0 auto;
-    }
-    .exit-fs-btn {
-      display: none;
-      position: absolute;
-      top: 16px;
-      right: 16px;
-      z-index: 600;
-      background: rgba(15, 23, 42, 0.75);
-      color: #f1f5f9;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .stage-wrapper:fullscreen .exit-fs-btn {
-      display: block;
-    }
-
-    #map {
-      width: 100%;
-      height: 100%;
-      background: #0f172a;
-    }
-    .dark-osm-tiles {
-      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
-    }
-
-    /* HUD Overlays */
-    .hud-top {
-      position: absolute;
-      top: 18px;
-      left: 16px;
-      right: 16px;
-      z-index: 500;
-      display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      pointer-events: none;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
     }
-    .badge {
-      background: rgba(15, 23, 42, 0.82);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 8px 12px;
-      border-radius: 12px;
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
     }
-    .year-title {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      color: #fff;
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
-    .date-sub {
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       font-size: 12px;
+      font-weight: 500;
       color: #cbd5e1;
-      margin-top: 2px;
+    }
+
+    .field-value {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
       font-variant-numeric: tabular-nums;
     }
-    .trip-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 6px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #e2e8f0;
-    }
-    .trip-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      display: inline-block;
+
+    input[type="text"],
+    input[type="date"],
+    input[type="datetime-local"],
+    input[type="number"],
+    select {
+      width: 100%;
+      height: 34px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      padding: 0 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s ease;
     }
 
-    .hud-bottom {
-      position: absolute;
-      bottom: 20px;
-      left: 16px;
-      right: 16px;
-      z-index: 500;
-      pointer-events: none;
+    input[type="date"],
+    input[type="datetime-local"] {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 0 8px;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="color"] {
+      width: 44px;
+      height: 32px;
+      padding: 2px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-panel);
+      cursor: pointer;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-row span {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--bg-elevated);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-panel);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-panel);
+      cursor: pointer;
+    }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Duration Hero Control */
+    .duration-display {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .duration-readout {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .duration-readout small {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    /* Segmented / Pill Groups */
+    .pill-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .pill-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .pill-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .pill-grid.cols-6 { grid-template-columns: repeat(6, 1fr); }
+
+    .pill-btn {
+      height: 30px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Toggle Rows */
+    .toggle-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .counter-card {
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 14px;
-      padding: 12px 16px;
+
+    .toggle-row {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: baseline;
-    }
-    .km-value {
-      font-size: 30px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      color: #38bdf8;
-    }
-    .km-unit {
-      font-size: 14px;
-      font-weight: 600;
-      color: #94a3b8;
-      margin-left: 4px;
-    }
-    .trip-count {
+      gap: 10px;
+      cursor: pointer;
       font-size: 12px;
       color: #cbd5e1;
-      font-weight: 600;
-      text-align: right;
+      user-select: none;
     }
-    .progress-track {
-      width: 100%;
-      height: 5px;
-      background: rgba(255, 255, 255, 0.18);
+
+    .switch {
+      position: relative;
+      width: 34px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 99px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .switch input:checked + .switch-track {
+      background: var(--accent-solid);
+      border-color: var(--accent);
+    }
+    .switch input:checked + .switch-track::after {
+      transform: translateX(16px);
+      background: #fff;
+    }
+
+    /* Data Summary Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .summary-cell {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+      text-align: center;
+    }
+    .summary-cell strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .summary-cell span {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .helper-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10.5px;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    .inline-link-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      font-family: inherit;
+    }
+    .inline-link-btn:hover { color: var(--text); }
+
+    .hidden { display: none !important; }
+
+    /* Palette Swatches */
+    .swatch-strip {
+      display: flex;
+      gap: 4px;
+      height: 8px;
       border-radius: 99px;
       overflow: hidden;
     }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
-      transition: width 0.05s linear;
+    .swatch-strip span { flex: 1; }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        overflow: visible;
+      }
+      body { height: auto; }
+      .stage-column {
+        min-height: 520px;
+      }
+      .sidebar {
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+      .sidebar-scroll {
+        overflow-y: visible;
+      }
+      .status-bar {
+        max-width: 100%;
+        order: 3;
+        width: 100%;
+      }
     }
-    .attribution-note {
-      font-size: 10px;
-      color: #64748b;
-      text-align: center;
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body>
 
-  <div class="controls">
-    <label class="file-label" for="fileInput">1. Load Timeline.json</label>
-    <input type="file" id="fileInput" accept=".json" />
-    <button class="btn" id="playBtn" disabled>2. Play (28s)</button>
-    <button class="btn secondary" id="fsBtn" disabled>Fullscreen &amp; Play</button>
-    <button class="btn record" id="recBtn" disabled>Record Video (28s)</button>
-    <button class="btn secondary" id="resetBtn" disabled>Reset</button>
-    <button class="btn secondary" id="styleBtn">Theme: Dark</button>
-    <div class="status" id="status">Select your full Google Maps Timeline JSON file to filter &amp; animate 2026.</div>
-  </div>
-
-  <div class="stage-wrapper" id="stage">
-    <button class="exit-fs-btn" id="exitFsBtn">Exit</button>
-    <div id="map"></div>
-
-    <div class="hud-top">
-      <div class="badge">
-        <div class="year-title">2026 TRAVELS</div>
-        <div class="date-sub" id="dateLabel">Waiting for file…</div>
-        <div class="trip-pill" id="tripPill" style="display:none;">
-          <span class="trip-dot" id="tripDot"></span>
-          <span id="tripLabel">Trip 1</span>
-        </div>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 17l6-6 4 4 8-8"/>
+          <circle cx="21" cy="7" r="2"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Timeline Animator Studio</h1>
+        <div class="brand-sub">Google Maps JSON to animated travel video · 100% local</div>
       </div>
     </div>
 
-    <div class="hud-bottom">
-      <div class="counter-card">
-        <div>
-          <span class="km-value" id="kmCounter">0.0</span>
-          <span class="km-unit">km</span>
-        </div>
-        <div class="trip-count" id="tripCountLabel">0 trips</div>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="progressBar"></div>
-      </div>
+    <div class="status-bar" id="status" role="status" aria-live="polite">
+      Load a Google Maps Timeline JSON file or preview with demo data.
     </div>
-  </div>
 
-  <div class="attribution-note">
-    Map tiles: © OpenStreetMap contributors (Free, No API Key). Data is processed locally in your browser.
-  </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" id="demoBtn" type="button">Try Demo Data</button>
+      <label class="file-label" for="fileInput" id="loadLabel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Load Timeline.json
+      </label>
+      <input type="file" id="fileInput" accept=".json,application/json" />
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Stage & Playback -->
+    <section class="stage-column" aria-label="Animation Preview Stage">
+      <div class="stage-viewport">
+        <div class="stage-wrapper" id="stage" data-ratio="9:16">
+          <button class="exit-fs-btn" id="exitFsBtn" type="button">Exit Fullscreen</button>
+          <div class="recording-badge" aria-live="polite">
+            <span class="rec-dot"></span>
+            <span id="recTimer">REC 00:00</span>
+          </div>
+          <div id="map"></div>
+
+          <div class="empty-hint" id="emptyHint">
+            <div class="empty-hint-card">
+              <h2>Ready to animate</h2>
+              <p>Upload your exported <code>Timeline.json</code>, <code>Records.json</code>, or Semantic Location History — or explore with sample trips.</p>
+              <div class="empty-hint-actions">
+                <label class="file-label btn-sm" for="fileInput">Choose JSON</label>
+                <button class="btn btn-secondary btn-sm" id="demoBtnInline" type="button">Load Demo</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-top" id="hudTop">
+            <div class="badge" id="hudTitleBadge">
+              <div class="year-title" id="hudTitle">TRAVEL TIMELINE</div>
+              <div class="subtitle-text hidden" id="hudSubtitle"></div>
+              <div class="date-sub" id="dateLabel">Waiting for file…</div>
+              <div class="trip-pill hidden" id="tripPill">
+                <span class="trip-dot" id="tripDot"></span>
+                <span id="tripLabel">Trip 1</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-bottom" id="hudBottom">
+            <div class="counter-card" id="counterCard">
+              <div class="counter-left" id="distanceGroup">
+                <span class="km-value" id="kmCounter">0.0</span>
+                <span class="km-unit" id="unitLabel">km</span>
+              </div>
+              <div class="counter-right">
+                <div class="trip-count" id="tripCountLabel">0 trips</div>
+                <div class="clock-sub hidden" id="telemetryLabel"></div>
+              </div>
+            </div>
+            <div class="progress-track" id="progressTrack">
+              <div class="progress-fill" id="progressBar"></div>
+            </div>
+            <div class="hud-attribution" id="hudAttribution">© OpenStreetMap contributors</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playback Transport -->
+      <div class="transport">
+        <div class="scrubber-row">
+          <span class="timecode" id="elapsedTimecode">00:00</span>
+          <input type="range" class="scrubber" id="scrubber" min="0" max="1000" value="0" aria-label="Animation timeline scrubber" disabled />
+          <span class="timecode end" id="totalTimecode">00:30</span>
+        </div>
+        <div class="transport-controls">
+          <div class="transport-group">
+            <button class="btn btn-primary" id="playBtn" type="button" disabled>Play (30s)</button>
+            <button class="btn btn-secondary" id="resetBtn" type="button" disabled>Reset</button>
+            <button class="btn btn-ghost btn-sm" id="previewSpeedBtn" type="button" title="Playback preview speed (recording always uses 1x)">Speed: 1x</button>
+          </div>
+          <div class="transport-group">
+            <button class="btn btn-secondary" id="fsBtn" type="button" disabled>Fullscreen &amp; Play</button>
+            <button class="btn btn-record" id="recBtn" type="button" disabled>Record Video (30s)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Customization Sidebar -->
+    <aside class="sidebar" aria-label="Customization Controls">
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="period" id="tabPeriod">Period</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="video" id="tabVideo">Video</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="style" id="tabStyle">Style</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="overlay" id="tabOverlay">Overlay</button>
+      </nav>
+
+      <div class="sidebar-scroll">
+        <!-- TAB 1: PERIOD & FILTERS -->
+        <div class="tab-pane active" id="pane-period" role="tabpanel" aria-labelledby="tabPeriod">
+          <div class="section">
+            <div class="section-title">
+              <span>Selected Range Summary</span>
+              <span id="fileFormatBadge" style="font-family: var(--font-mono); text-transform: none; color: var(--text-dim);">No file</span>
+            </div>
+            <div class="summary-strip">
+              <div class="summary-cell">
+                <strong id="statPoints">0</strong>
+                <span>Points</span>
+              </div>
+              <div class="summary-cell">
+                <strong id="statTrips">0</strong>
+                <span>Trips</span>
+              </div>
+              <div class="summary-cell">
+                <strong id="statDistance">0</strong>
+                <span id="statDistUnit">km</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title">
+              <span>Time Period Selection</span>
+              <button class="inline-link-btn" id="clearPeriodBtn" type="button">All Data</button>
+            </div>
+
+            <div class="pill-grid" id="periodPresetGrid">
+              <button class="pill-btn active" type="button" data-preset="all">All Time</button>
+              <button class="pill-btn" type="button" data-preset="year">Year</button>
+              <button class="pill-btn" type="button" data-preset="month">Month</button>
+              <button class="pill-btn" type="button" data-preset="90d">Last 90d</button>
+              <button class="pill-btn" type="button" data-preset="30d">Last 30d</button>
+              <button class="pill-btn" type="button" data-preset="7d">Last 7d</button>
+            </div>
+
+            <div class="field-row" id="yearMonthRow">
+              <div class="field">
+                <label class="field-label" for="yearSelect">Year</label>
+                <select id="yearSelect" disabled>
+                  <option value="all">All Years</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="monthSelect">Month</label>
+                <select id="monthSelect" disabled>
+                  <option value="all">All Months</option>
+                  <option value="0">January</option>
+                  <option value="1">February</option>
+                  <option value="2">March</option>
+                  <option value="3">April</option>
+                  <option value="4">May</option>
+                  <option value="5">June</option>
+                  <option value="6">July</option>
+                  <option value="7">August</option>
+                  <option value="8">September</option>
+                  <option value="9">October</option>
+                  <option value="10">November</option>
+                  <option value="11">December</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label" for="startDateInput">From</label>
+                <input type="date" id="startDateInput" disabled />
+              </div>
+              <div class="field">
+                <label class="field-label" for="endDateInput">To</label>
+                <input type="date" id="endDateInput" disabled />
+              </div>
+            </div>
+
+            <label class="toggle-row">
+              <span>Exact time-of-day window</span>
+              <span class="switch">
+                <input type="checkbox" id="exactTimeToggle" />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+
+            <div class="field-row hidden" id="exactTimeRow">
+              <div class="field">
+                <label class="field-label" for="startDateTimeInput">Start Date &amp; Time</label>
+                <input type="datetime-local" id="startDateTimeInput" disabled />
+              </div>
+              <div class="field">
+                <label class="field-label" for="endDateTimeInput">End Date &amp; Time</label>
+                <input type="datetime-local" id="endDateTimeInput" disabled />
+              </div>
+            </div>
+
+            <p class="helper-note" id="rangeSpanNote">
+              Relative presets (Last 7d / 30d / 90d) are anchored to the latest timestamp in your loaded file.
+            </p>
+          </div>
+
+          <div class="section">
+            <div class="section-title"><span>Trip Detection &amp; Filtering</span></div>
+
+            <div class="field">
+              <label class="field-label" for="tripGapSlider">
+                <span>New Trip Gap Threshold</span>
+                <span class="field-value" id="tripGapVal">18h</span>
+              </label>
+              <input type="range" id="tripGapSlider" min="1" max="72" step="1" value="18" />
+              <div class="range-ticks"><span>1h</span><span>18h</span><span>36h</span><span>72h</span></div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="minDistSlider">
+                <span>Noise Filter (min move)</span>
+                <span class="field-value" id="minDistVal">50m</span>
+              </label>
+              <input type="range" id="minDistSlider" min="0" max="500" step="25" value="50" />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="maxJumpSlider">
+                <span>Distance Outlier Cap</span>
+                <span class="field-value" id="maxJumpVal">1500 km</span>
+              </label>
+              <input type="range" id="maxJumpSlider" min="100" max="5000" step="100" value="1500" />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="activityFilter">Activity Filter</label>
+              <select id="activityFilter">
+                <option value="all">All Activities</option>
+                <option value="driving">Driving / Vehicle</option>
+                <option value="transit">Transit (Train / Bus)</option>
+                <option value="flying">Flights</option>
+                <option value="walking">Walking / Running</option>
+                <option value="cycling">Cycling</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: VIDEO & ANIMATION -->
+        <div class="tab-pane" id="pane-video" role="tabpanel" aria-labelledby="tabVideo">
+          <div class="section">
+            <div class="section-title"><span>Video Length (10s – 120s)</span></div>
+
+            <div class="duration-display">
+              <div class="duration-readout" id="durationReadout">30s<small>(00:30)</small></div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-secondary btn-sm" id="durMinusBtn" type="button" aria-label="Decrease video length by 10 seconds">−10s</button>
+                <button class="btn btn-secondary btn-sm" id="durPlusBtn" type="button" aria-label="Increase video length by 10 seconds">+10s</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <input type="range" id="durationSlider" min="10" max="120" step="10" value="30" aria-label="Video length in seconds" />
+              <div class="range-ticks"><span>10s</span><span>30s</span><span>60s</span><span>90s</span><span>120s</span></div>
+            </div>
+
+            <div class="pill-grid cols-6" id="durationPresetGrid">
+              <button class="pill-btn" type="button" data-dur="10">10s</button>
+              <button class="pill-btn" type="button" data-dur="20">20s</button>
+              <button class="pill-btn active" type="button" data-dur="30">30s</button>
+              <button class="pill-btn" type="button" data-dur="40">40s</button>
+              <button class="pill-btn" type="button" data-dur="50">50s</button>
+              <button class="pill-btn" type="button" data-dur="60">60s</button>
+              <button class="pill-btn" type="button" data-dur="70">70s</button>
+              <button class="pill-btn" type="button" data-dur="80">80s</button>
+              <button class="pill-btn" type="button" data-dur="90">90s</button>
+              <button class="pill-btn" type="button" data-dur="100">100s</button>
+              <button class="pill-btn" type="button" data-dur="110">110s</button>
+              <button class="pill-btn" type="button" data-dur="120">120s</button>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title"><span>Frame &amp; Aspect Ratio</span></div>
+            <div class="pill-grid cols-4" id="ratioGrid">
+              <button class="pill-btn active" type="button" data-ratio="9:16">9:16</button>
+              <button class="pill-btn" type="button" data-ratio="4:5">4:5</button>
+              <button class="pill-btn" type="button" data-ratio="1:1">1:1</button>
+              <button class="pill-btn" type="button" data-ratio="16:9">16:9</button>
+            </div>
+            <p class="helper-note">9:16 for Reels / Shorts · 4:5 for IG Feed · 1:1 Square · 16:9 for YouTube.</p>
+          </div>
+
+          <div class="section">
+            <div class="section-title"><span>Pacing &amp; Camera</span></div>
+
+            <div class="field">
+              <label class="field-label" for="pacingSelect">Timeline Pacing</label>
+              <select id="pacingSelect">
+                <option value="uniform">Uniform (Constant per point)</option>
+                <option value="ease">Smooth Ease In / Out</option>
+                <option value="trips">Balanced (Equal time per trip)</option>
+                <option value="chrono">Chronological (Real time gaps)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="cameraSelect">Camera Mode</label>
+              <select id="cameraSelect">
+                <option value="fit">Fit Entire Period (Static)</option>
+                <option value="follow">Follow Moving Point</option>
+                <option value="trip">Auto-Frame Each Trip</option>
+              </select>
+            </div>
+
+            <div class="field hidden" id="followZoomField">
+              <label class="field-label" for="followZoomSlider">
+                <span>Follow Zoom Level</span>
+                <span class="field-value" id="followZoomVal">10</span>
+              </label>
+              <input type="range" id="followZoomSlider" min="4" max="15" step="1" value="10" />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="paddingSlider">
+                <span>Map Fit Padding</span>
+                <span class="field-value" id="paddingVal">42px</span>
+              </label>
+              <input type="range" id="paddingSlider" min="16" max="100" step="2" value="42" />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="endHoldSlider">
+                <span>End Frame Hold</span>
+                <span class="field-value" id="endHoldVal">1.5s</span>
+              </label>
+              <input type="range" id="endHoldSlider" min="0" max="5" step="0.5" value="1.5" />
+            </div>
+
+            <label class="toggle-row">
+              <span>Auto-loop preview playback</span>
+              <span class="switch">
+                <input type="checkbox" id="loopToggle" />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+          </div>
+
+          <div class="section">
+            <div class="section-title"><span>Video Export Settings</span></div>
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label" for="fpsSelect">Frame Rate</label>
+                <select id="fpsSelect">
+                  <option value="30" selected>30 fps</option>
+                  <option value="60">60 fps</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="bitrateSelect">Quality</label>
+                <select id="bitrateSelect">
+                  <option value="4000000">Standard (4 Mbps)</option>
+                  <option value="8000000" selected>High (8 Mbps)</option>
+                  <option value="14000000">Ultra (14 Mbps)</option>
+                </select>
+              </div>
+            </div>
+            <label class="toggle-row">
+              <span>Auto-fullscreen during record</span>
+              <span class="switch">
+                <input type="checkbox" id="autoFsRecToggle" checked />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- TAB 3: MAP & ROUTE STYLE -->
+        <div class="tab-pane" id="pane-style" role="tabpanel" aria-labelledby="tabStyle">
+          <div class="section">
+            <div class="section-title"><span>Map Basemap Theme</span></div>
+            <div class="field">
+              <select id="themeSelect">
+                <option value="dark-osm">Dark Street (OSM Inverted)</option>
+                <option value="dark-carto">Dark Minimal (CartoDB)</option>
+                <option value="light-carto">Light Minimal (CartoDB)</option>
+                <option value="voyager-carto">Voyager Color (CartoDB)</option>
+                <option value="light-osm">Classic Light (OSM)</option>
+                <option value="topo">Terrain / Topo (OpenTopoMap)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title"><span>Route Color &amp; Trail</span></div>
+
+            <div class="field">
+              <label class="field-label" for="colorModeSelect">Color Mode</label>
+              <select id="colorModeSelect">
+                <option value="trip">By Trip (Palette)</option>
+                <option value="single">Single Color</option>
+                <option value="gradient">Time Gradient (Start → End)</option>
+                <option value="speed">Speed Heat (Slow → Fast)</option>
+              </select>
+            </div>
+
+            <div class="field" id="paletteField">
+              <label class="field-label" for="paletteSelect">Trip Palette</label>
+              <select id="paletteSelect">
+                <option value="vibrant">Vibrant Neon</option>
+                <option value="coastal">Coastal Teal &amp; Sky</option>
+                <option value="sunset">Warm Sunset</option>
+                <option value="pastel">Soft Pastel</option>
+              </select>
+              <div class="swatch-strip" id="palettePreview"></div>
+            </div>
+
+            <div class="field hidden" id="singleColorField">
+              <label class="field-label" for="routeColorInput">Route Color</label>
+              <div class="color-row">
+                <input type="color" id="routeColorInput" value="#38bdf8" />
+                <span id="routeColorHex">#38bdf8</span>
+              </div>
+            </div>
+
+            <div class="field-row hidden" id="gradientColorRow">
+              <div class="field">
+                <label class="field-label" for="gradStartInput">Start</label>
+                <input type="color" id="gradStartInput" value="#38bdf8" style="width:100%;" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="gradEndInput">End</label>
+                <input type="color" id="gradEndInput" value="#f97316" style="width:100%;" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="trailModeSelect">Trail Persistence</label>
+              <select id="trailModeSelect">
+                <option value="keep">Keep Full Route</option>
+                <option value="dim">Dim Previous Trips</option>
+                <option value="active-trip">Active Trip Only</option>
+                <option value="comet">Short Moving Trail</option>
+              </select>
+            </div>
+
+            <div class="field hidden" id="cometLenField">
+              <label class="field-label" for="cometLenSlider">
+                <span>Trail Length</span>
+                <span class="field-value" id="cometLenVal">80 pts</span>
+              </label>
+              <input type="range" id="cometLenSlider" min="15" max="300" step="5" value="80" />
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title"><span>Stroke &amp; Marker</span></div>
+
+            <div class="field">
+              <label class="field-label" for="lineWidthSlider">
+                <span>Line Thickness</span>
+                <span class="field-value" id="lineWidthVal">3.5px</span>
+              </label>
+              <input type="range" id="lineWidthSlider" min="1.5" max="10" step="0.5" value="3.5" />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="lineOpacitySlider">
+                <span>Line Opacity</span>
+                <span class="field-value" id="lineOpacityVal">92%</span>
+              </label>
+              <input type="range" id="lineOpacitySlider" min="20" max="100" step="5" value="92" />
+            </div>
+
+            <label class="toggle-row">
+              <span>Soft glow halo under route</span>
+              <span class="switch">
+                <input type="checkbox" id="glowToggle" checked />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+
+            <div class="field">
+              <label class="field-label" for="markerStyleSelect">Moving Marker Style</label>
+              <select id="markerStyleSelect">
+                <option value="pulse">Pulsing Glow Dot</option>
+                <option value="dot">Solid Dot</option>
+                <option value="ring">Hollow Ring</option>
+                <option value="none">Hidden</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="markerSizeSlider">
+                <span>Marker Size</span>
+                <span class="field-value" id="markerSizeVal">6px</span>
+              </label>
+              <input type="range" id="markerSizeSlider" min="3" max="12" step="1" value="6" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: HUD & OVERLAYS -->
+        <div class="tab-pane" id="pane-overlay" role="tabpanel" aria-labelledby="tabOverlay">
+          <div class="section">
+            <div class="section-title">
+              <span>Title &amp; Units</span>
+              <button class="inline-link-btn" id="autoTitleBtn" type="button">Use Auto Title</button>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="titleInput">Overlay Title</label>
+              <input type="text" id="titleInput" placeholder="e.g. 2026 TRAVELS" maxlength="40" />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="subtitleInput">Subtitle (optional)</label>
+              <input type="text" id="subtitleInput" placeholder="e.g. Across India by road" maxlength="50" />
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label class="field-label" for="unitSelect">Distance Unit</label>
+                <select id="unitSelect">
+                  <option value="km">Kilometers (km)</option>
+                  <option value="mi">Miles (mi)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="dateFormatSelect">Date Format</label>
+                <select id="dateFormatSelect">
+                  <option value="full">26 Dec 2026</option>
+                  <option value="month">Dec 2026</option>
+                  <option value="datetime">26 Dec, 14:30</option>
+                  <option value="iso">2026-12-26</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="hudLayoutSelect">HUD Layout</label>
+              <select id="hudLayoutSelect">
+                <option value="default">Standard (Top &amp; Bottom)</option>
+                <option value="compact">Compact Badges</option>
+                <option value="bottom">Stacked at Bottom</option>
+              </select>
+            </div>
+
+            <label class="toggle-row">
+              <span>Sync accent to active trip</span>
+              <span class="switch">
+                <input type="checkbox" id="syncAccentToggle" checked />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+
+            <div class="field hidden" id="hudAccentField">
+              <label class="field-label" for="hudAccentInput">Custom HUD Accent</label>
+              <div class="color-row">
+                <input type="color" id="hudAccentInput" value="#38bdf8" />
+                <span id="hudAccentHex">#38bdf8</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-title"><span>Visible Elements</span></div>
+            <div class="toggle-list">
+              <label class="toggle-row">
+                <span>Title &amp; date badge</span>
+                <span class="switch"><input type="checkbox" id="showTitleToggle" checked /><span class="switch-track"></span></span>
+              </label>
+              <label class="toggle-row">
+                <span>Active trip pill</span>
+                <span class="switch"><input type="checkbox" id="showTripPillToggle" checked /><span class="switch-track"></span></span>
+              </label>
+              <label class="toggle-row">
+                <span>Distance counter card</span>
+                <span class="switch"><input type="checkbox" id="showCounterToggle" checked /><span class="switch-track"></span></span>
+              </label>
+              <label class="toggle-row">
+                <span>Estimated speed &amp; time</span>
+                <span class="switch"><input type="checkbox" id="showTelemetryToggle" /><span class="switch-track"></span></span>
+              </label>
+              <label class="toggle-row">
+                <span>Progress bar</span>
+                <span class="switch"><input type="checkbox" id="showProgressToggle" checked /><span class="switch-track"></span></span>
+              </label>
+              <label class="toggle-row">
+                <span>Map attribution label</span>
+                <span class="switch"><input type="checkbox" id="showAttrToggle" checked /><span class="switch-track"></span></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span>Shortcuts: Space · R · F · ←/→</span>
+        <button class="inline-link-btn" id="resetSettingsBtn" type="button">Reset Defaults</button>
+      </div>
+    </aside>
+  </main>
 
   <script>
-    // --- Configuration ---
-    const TARGET_YEAR = 2026;
-    const DURATION_MS = 28000; // 28 seconds
-    const TRIP_GAP_HOURS = 18; // New trip if time gap > 18h between segments
-    const PALETTE = [
-      "#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#a78bfa",
-      "#fb7185", "#2dd4bf", "#f97316", "#60a5fa", "#c084fc",
-      "#4ade80", "#facc15", "#e879f9", "#22d3ee", "#fb923c"
-    ];
+    (() => {
+      "use strict";
 
-    // --- Map Setup (Keyless OpenStreetMap) ---
-    const tileLayers = {
-      dark: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        className: "dark-osm-tiles",
-        attribution: "© OpenStreetMap contributors"
-      }),
-      light: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "© OpenStreetMap contributors"
-      })
-    };
+      // --- Constants & Palettes ---
+      const STORAGE_KEY = "timeline_animator_studio_prefs_v1";
+      const KM_TO_MI = 0.621371;
+      const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const MONTH_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-    const map = L.map("map", {
-      zoomControl: false,
-      attributionControl: false,
-      center: [12.9716, 77.5946],
-      zoom: 6
-    });
-    let currentTheme = "dark";
-    tileLayers.dark.addTo(map);
+      const PALETTES = {
+        vibrant: ["#38bdf8", "#f472b6", "#34d399", "#fbbf24", "#fb7185", "#2dd4bf", "#f97316", "#60a5fa", "#4ade80", "#facc15", "#22d3ee", "#fb923c"],
+        coastal: ["#38bdf8", "#0ea5e9", "#2dd4bf", "#14b8a6", "#34d399", "#67e8f9", "#0284c7", "#06b6d4", "#5eead4", "#7dd3fc"],
+        sunset:  ["#fb7185", "#f97316", "#fbbf24", "#facc15", "#f43f5e", "#fb923c", "#ef4444", "#fde047", "#fda4af", "#ea580c"],
+        pastel:  ["#7dd3fc", "#f9a8d4", "#86efac", "#fde68a", "#a5f3fc", "#fdba74", "#fca5a5", "#99f6e4", "#93c5fd", "#bef264"]
+      };
 
-    // --- State ---
-    let allSegments = [];
-    let totalKm = 0;
-    let totalTrips = 0;
-    let animFrame = null;
-    let startTimePerf = null;
-    let drawnLayers = [];
-    let tripPolylines = [];
-    let headMarker = null;
+      const DEFAULT_PREFS = {
+        durationSec: 30,
+        ratio: "9:16",
+        pacing: "uniform",
+        camera: "fit",
+        followZoom: 10,
+        padding: 42,
+        endHoldSec: 1.5,
+        loop: false,
+        fps: 30,
+        bitrate: 8000000,
+        autoFsRec: true,
+        theme: "dark-osm",
+        colorMode: "trip",
+        palette: "vibrant",
+        routeColor: "#38bdf8",
+        gradStart: "#38bdf8",
+        gradEnd: "#f97316",
+        trailMode: "keep",
+        cometLen: 80,
+        lineWidth: 3.5,
+        lineOpacity: 92,
+        glow: true,
+        markerStyle: "pulse",
+        markerSize: 6,
+        tripGapHours: 18,
+        minDistMeters: 50,
+        maxJumpKm: 1500,
+        activityFilter: "all",
+        unit: "km",
+        dateFormat: "full",
+        hudLayout: "default",
+        syncAccent: true,
+        hudAccent: "#38bdf8",
+        showTitle: true,
+        showTripPill: true,
+        showCounter: true,
+        showTelemetry: false,
+        showProgress: true,
+        showAttr: true
+      };
 
-    // --- UI Elements ---
-    const stage = document.getElementById("stage");
-    const fileInput = document.getElementById("fileInput");
-    const playBtn = document.getElementById("playBtn");
-    const fsBtn = document.getElementById("fsBtn");
-    const exitFsBtn = document.getElementById("exitFsBtn");
-    const recBtn = document.getElementById("recBtn");
-    const resetBtn = document.getElementById("resetBtn");
-    const styleBtn = document.getElementById("styleBtn");
-    const statusEl = document.getElementById("status");
-    const dateLabel = document.getElementById("dateLabel");
-    const kmCounter = document.getElementById("kmCounter");
-    const tripCountLabel = document.getElementById("tripCountLabel");
-    const progressBar = document.getElementById("progressBar");
-    const tripPill = document.getElementById("tripPill");
-    const tripDot = document.getElementById("tripDot");
-    const tripLabel = document.getElementById("tripLabel");
+      let prefs = loadPrefs();
 
-    // --- Helpers ---
-    function parseLatLng(str) {
-      if (!str || typeof str !== "string") return null;
-      const parts = str.replace(/°/g, "").split(",").map(s => parseFloat(s.trim()));
-      if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])) return null;
-      return [parts[0], parts[1]];
-    }
-
-    function haversineKm(a, b) {
-      const toRad = d => (d * Math.PI) / 180;
-      const R = 6371;
-      const dLat = toRad(b[0] - a[0]);
-      const dLon = toRad(b[1] - a[1]);
-      const lat1 = toRad(a[0]);
-      const lat2 = toRad(b[0]);
-      const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-      return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-    }
-
-    function formatDate(ts) {
-      return new Date(ts).toLocaleDateString("en-IN", {
-        day: "2-digit", month: "short", year: "numeric"
-      });
-    }
-
-    function clearMapOverlays() {
-      drawnLayers.forEach(l => map.removeLayer(l));
-      drawnLayers = [];
-      tripPolylines = [];
-      if (headMarker) {
-        map.removeLayer(headMarker);
-        headMarker = null;
-      }
-    }
-
-    function fitToData() {
-      if (!allSegments.length) return;
-      const bounds = L.latLngBounds(allSegments.map(p => [p.lat, p.lng]));
-      map.invalidateSize();
-      map.fitBounds(bounds, { padding: [36, 36] });
-    }
-
-    // --- Parse Timeline JSON ---
-    function extract2026Points(data) {
-      const rawPoints = [];
-      const segments = data.semanticSegments || [];
-
-      for (const seg of segments) {
-        const sTime = seg.startTime || "";
-        if (!sTime.startsWith(String(TARGET_YEAR))) continue;
-
-        if (Array.isArray(seg.timelinePath)) {
-          for (const p of seg.timelinePath) {
-            const coords = parseLatLng(p.point);
-            const t = p.time ? Date.parse(p.time) : Date.parse(sTime);
-            if (coords && !isNaN(t)) rawPoints.push({ lat: coords[0], lng: coords[1], time: t });
-          }
-        }
-
-        if (seg.activity) {
-          const st = parseLatLng(seg.activity.start?.latLng);
-          const en = parseLatLng(seg.activity.end?.latLng);
-          const t1 = Date.parse(seg.startTime);
-          const t2 = Date.parse(seg.endTime || seg.startTime);
-          if (st && !isNaN(t1)) rawPoints.push({ lat: st[0], lng: st[1], time: t1 });
-          if (en && !isNaN(t2)) rawPoints.push({ lat: en[0], lng: en[1], time: t2 });
-        }
-      }
-
-      rawPoints.sort((a, b) => a.time - b.time);
-
-      const processed = [];
-      let cumKm = 0;
-      let tripIdx = 0;
-      let lastPt = null;
-
-      for (const pt of rawPoints) {
-        if (lastPt) {
-          const dKm = haversineKm([lastPt.lat, lastPt.lng], [pt.lat, pt.lng]);
-          if (dKm < 0.05) continue;
-
-          const gapHours = (pt.time - lastPt.time) / (1000 * 60 * 60);
-          if (gapHours > TRIP_GAP_HOURS) tripIdx++;
-          if (dKm < 1500) cumKm += dKm;
-        }
-
-        processed.push({
-          lat: pt.lat,
-          lng: pt.lng,
-          time: pt.time,
-          kmCum: cumKm,
-          tripIdx,
-          color: PALETTE[tripIdx % PALETTE.length]
-        });
-        lastPt = pt;
-      }
-
-      return { processed, cumKm, numTrips: processed.length ? tripIdx + 1 : 0 };
-    }
-
-    // --- File Load Handler ---
-    fileInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      statusEl.textContent = "Reading file locally…";
-
-      const reader = new FileReader();
-      reader.onload = (ev) => {
+      function loadPrefs() {
         try {
-          const json = JSON.parse(ev.target.result);
-          const { processed, cumKm, numTrips } = extract2026Points(json);
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...DEFAULT_PREFS };
+          const parsed = JSON.parse(raw);
+          const merged = { ...DEFAULT_PREFS, ...parsed };
+          // Enforce multiples of 10s between 10 and 120
+          merged.durationSec = Math.min(120, Math.max(10, Math.round(merged.durationSec / 10) * 10));
+          return merged;
+        } catch (_) {
+          return { ...DEFAULT_PREFS };
+        }
+      }
 
-          if (processed.length === 0) {
-            statusEl.textContent = "No 2026 data found inside this JSON file.";
-            return;
-          }
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+        } catch (_) {}
+      }
 
-          allSegments = processed;
-          totalKm = cumKm;
-          totalTrips = numTrips;
-
-          clearMapOverlays();
-          fitToData();
-
-          statusEl.textContent = `Loaded ${processed.length.toLocaleString()} points across ${totalTrips} trips (${totalKm.toFixed(1)} km). Ready!`;
-          dateLabel.textContent = `${formatDate(processed[0].time)} – ${formatDate(processed[processed.length - 1].time)}`;
-          kmCounter.textContent = "0.0";
-          tripCountLabel.textContent = `${totalTrips} trip${totalTrips === 1 ? "" : "s"}`;
-          playBtn.disabled = false;
-          fsBtn.disabled = false;
-          recBtn.disabled = false;
-          resetBtn.disabled = false;
-        } catch (err) {
-          console.error(err);
-          statusEl.textContent = "Error parsing JSON file. Make sure it's a valid Timeline.json.";
+      // --- Map Tile Providers (Keyless) ---
+      const TILE_CONFIGS = {
+        "dark-osm": {
+          url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          options: { maxZoom: 19, className: "dark-osm-tiles" },
+          attr: "© OpenStreetMap contributors",
+          isLight: false
+        },
+        "dark-carto": {
+          url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+          options: { maxZoom: 19, subdomains: "abcd" },
+          attr: "© OpenStreetMap · © CARTO",
+          isLight: false
+        },
+        "light-carto": {
+          url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+          options: { maxZoom: 19, subdomains: "abcd" },
+          attr: "© OpenStreetMap · © CARTO",
+          isLight: true
+        },
+        "voyager-carto": {
+          url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+          options: { maxZoom: 19, subdomains: "abcd" },
+          attr: "© OpenStreetMap · © CARTO",
+          isLight: true
+        },
+        "light-osm": {
+          url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+          options: { maxZoom: 19 },
+          attr: "© OpenStreetMap contributors",
+          isLight: true
+        },
+        "topo": {
+          url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+          options: { maxZoom: 17, subdomains: "abc" },
+          attr: "© OpenStreetMap · © OpenTopoMap",
+          isLight: true
         }
       };
-      reader.readAsText(file);
-    });
 
-    // --- Animation Loop (28 Seconds) ---
-    function stopAnim() {
-      if (animFrame) cancelAnimationFrame(animFrame);
-      animFrame = null;
-    }
+      const map = L.map("map", {
+        zoomControl: false,
+        attributionControl: false,
+        center: [20.5937, 78.9629],
+        zoom: 5,
+        preferCanvas: true
+      });
+      let activeTileLayer = null;
 
-    function resetAnimation() {
-      stopAnim();
-      clearMapOverlays();
-      kmCounter.textContent = "0.0";
-      progressBar.style.width = "0%";
-      tripPill.style.display = "none";
-      if (allSegments.length) {
-        dateLabel.textContent = formatDate(allSegments[0].time);
-        fitToData();
-      }
-      playBtn.textContent = "2. Play (28s)";
-    }
+      // --- App State ---
+      let rawPointsAll = [];        // Full parsed points from file/demo
+      let dataMinTime = null;
+      let dataMaxTime = null;
+      let availableYears = [];
+      let detectedFormat = "";
 
-    function startAnimation(onComplete) {
-      if (!allSegments.length) return;
-      resetAnimation();
-      playBtn.textContent = "Playing…";
-      tripPill.style.display = "inline-flex";
+      let activeSegments = [];      // Filtered & enriched points for animation
+      let tripBoundsList = [];      // L.LatLngBounds per tripIdx
+      let totalKm = 0;
+      let totalTrips = 0;
 
+      let periodPreset = "all";     // all | year | month | 90d | 30d | 7d | custom
+      let customTitleOverride = null;
+      let previewSpeed = 1;         // 1 | 2 | 4
+
+      // Playback state
+      let isPlaying = false;
+      let isRecording = false;
+      let currentProgress = 0;      // 0..1 across active animation duration (excluding endHold)
+      let lastFramePerf = 0;
+      let animFrame = null;
       let lastDrawnIdx = -1;
-      startTimePerf = performance.now();
+      let lastTripCameraIdx = -1;
+      let holdTimer = null;
+      let activeRecorder = null;
+      let recTimerInterval = null;
+      let recStartPerf = 0;
 
-      function tick(now) {
-        const elapsed = now - startTimePerf;
-        const progress = Math.min(elapsed / DURATION_MS, 1);
-        const targetIdx = Math.floor(progress * (allSegments.length - 1));
+      // Map Overlay Refs
+      let tripMainLines = [];
+      let tripGlowLines = [];
+      let pointSegmentLines = [];   // Used for gradient / speed / comet modes
+      let headMarker = null;
+      let headPulseMarker = null;
 
-        for (let i = lastDrawnIdx + 1; i <= targetIdx; i++) {
-          const pt = allSegments[i];
-          if (!tripPolylines[pt.tripIdx]) {
-            const line = L.polyline([[pt.lat, pt.lng]], {
-              color: pt.color,
-              weight: 3.5,
-              opacity: 0.92,
-              lineCap: "round",
-              lineJoin: "round"
-            }).addTo(map);
-            tripPolylines[pt.tripIdx] = line;
-            drawnLayers.push(line);
-          } else {
-            tripPolylines[pt.tripIdx].addLatLng([pt.lat, pt.lng]);
+      // --- DOM Cache ---
+      const $ = (id) => document.getElementById(id);
+      const stage = $("stage");
+      const emptyHint = $("emptyHint");
+      const statusEl = $("status");
+      const fileInput = $("fileInput");
+      const demoBtn = $("demoBtn");
+      const demoBtnInline = $("demoBtnInline");
+
+      const playBtn = $("playBtn");
+      const resetBtn = $("resetBtn");
+      const previewSpeedBtn = $("previewSpeedBtn");
+      const fsBtn = $("fsBtn");
+      const exitFsBtn = $("exitFsBtn");
+      const recBtn = $("recBtn");
+      const recTimer = $("recTimer");
+      const scrubber = $("scrubber");
+      const elapsedTimecode = $("elapsedTimecode");
+      const totalTimecode = $("totalTimecode");
+
+      // HUD
+      const hudTop = $("hudTop");
+      const hudBottom = $("hudBottom");
+      const hudTitleBadge = $("hudTitleBadge");
+      const hudTitle = $("hudTitle");
+      const hudSubtitle = $("hudSubtitle");
+      const dateLabel = $("dateLabel");
+      const tripPill = $("tripPill");
+      const tripDot = $("tripDot");
+      const tripLabel = $("tripLabel");
+      const counterCard = $("counterCard");
+      const kmCounter = $("kmCounter");
+      const unitLabel = $("unitLabel");
+      const tripCountLabel = $("tripCountLabel");
+      const telemetryLabel = $("telemetryLabel");
+      const progressTrack = $("progressTrack");
+      const progressBar = $("progressBar");
+      const hudAttribution = $("hudAttribution");
+
+      // Period controls
+      const fileFormatBadge = $("fileFormatBadge");
+      const statPoints = $("statPoints");
+      const statTrips = $("statTrips");
+      const statDistance = $("statDistance");
+      const statDistUnit = $("statDistUnit");
+      const clearPeriodBtn = $("clearPeriodBtn");
+      const periodPresetGrid = $("periodPresetGrid");
+      const yearSelect = $("yearSelect");
+      const monthSelect = $("monthSelect");
+      const startDateInput = $("startDateInput");
+      const endDateInput = $("endDateInput");
+      const exactTimeToggle = $("exactTimeToggle");
+      const exactTimeRow = $("exactTimeRow");
+      const startDateTimeInput = $("startDateTimeInput");
+      const endDateTimeInput = $("endDateTimeInput");
+      const rangeSpanNote = $("rangeSpanNote");
+
+      const tripGapSlider = $("tripGapSlider");
+      const tripGapVal = $("tripGapVal");
+      const minDistSlider = $("minDistSlider");
+      const minDistVal = $("minDistVal");
+      const maxJumpSlider = $("maxJumpSlider");
+      const maxJumpVal = $("maxJumpVal");
+      const activityFilter = $("activityFilter");
+
+      // Video controls
+      const durationReadout = $("durationReadout");
+      const durationSlider = $("durationSlider");
+      const durMinusBtn = $("durMinusBtn");
+      const durPlusBtn = $("durPlusBtn");
+      const durationPresetGrid = $("durationPresetGrid");
+      const ratioGrid = $("ratioGrid");
+      const pacingSelect = $("pacingSelect");
+      const cameraSelect = $("cameraSelect");
+      const followZoomField = $("followZoomField");
+      const followZoomSlider = $("followZoomSlider");
+      const followZoomVal = $("followZoomVal");
+      const paddingSlider = $("paddingSlider");
+      const paddingVal = $("paddingVal");
+      const endHoldSlider = $("endHoldSlider");
+      const endHoldVal = $("endHoldVal");
+      const loopToggle = $("loopToggle");
+      const fpsSelect = $("fpsSelect");
+      const bitrateSelect = $("bitrateSelect");
+      const autoFsRecToggle = $("autoFsRecToggle");
+
+      // Style controls
+      const themeSelect = $("themeSelect");
+      const colorModeSelect = $("colorModeSelect");
+      const paletteField = $("paletteField");
+      const paletteSelect = $("paletteSelect");
+      const palettePreview = $("palettePreview");
+      const singleColorField = $("singleColorField");
+      const routeColorInput = $("routeColorInput");
+      const routeColorHex = $("routeColorHex");
+      const gradientColorRow = $("gradientColorRow");
+      const gradStartInput = $("gradStartInput");
+      const gradEndInput = $("gradEndInput");
+      const trailModeSelect = $("trailModeSelect");
+      const cometLenField = $("cometLenField");
+      const cometLenSlider = $("cometLenSlider");
+      const cometLenVal = $("cometLenVal");
+      const lineWidthSlider = $("lineWidthSlider");
+      const lineWidthVal = $("lineWidthVal");
+      const lineOpacitySlider = $("lineOpacitySlider");
+      const lineOpacityVal = $("lineOpacityVal");
+      const glowToggle = $("glowToggle");
+      const markerStyleSelect = $("markerStyleSelect");
+      const markerSizeSlider = $("markerSizeSlider");
+      const markerSizeVal = $("markerSizeVal");
+
+      // Overlay controls
+      const autoTitleBtn = $("autoTitleBtn");
+      const titleInput = $("titleInput");
+      const subtitleInput = $("subtitleInput");
+      const unitSelect = $("unitSelect");
+      const dateFormatSelect = $("dateFormatSelect");
+      const hudLayoutSelect = $("hudLayoutSelect");
+      const syncAccentToggle = $("syncAccentToggle");
+      const hudAccentField = $("hudAccentField");
+      const hudAccentInput = $("hudAccentInput");
+      const hudAccentHex = $("hudAccentHex");
+      const showTitleToggle = $("showTitleToggle");
+      const showTripPillToggle = $("showTripPillToggle");
+      const showCounterToggle = $("showCounterToggle");
+      const showTelemetryToggle = $("showTelemetryToggle");
+      const showProgressToggle = $("showProgressToggle");
+      const showAttrToggle = $("showAttrToggle");
+      const resetSettingsBtn = $("resetSettingsBtn");
+
+      // --- Utilities ---
+      function setStatus(msg, tone = "") {
+        statusEl.textContent = msg;
+        statusEl.className = "status-bar" + (tone ? " " + tone : "");
+      }
+
+      function formatMMSS(sec) {
+        const s = Math.max(0, Math.round(sec));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return String(m).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+      }
+
+      function toDateInputValue(ts) {
+        const d = new Date(ts);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function toDateTimeInputValue(ts) {
+        const d = new Date(ts);
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${toDateInputValue(ts)}T${hh}:${mm}`;
+      }
+
+      function parseLatLng(str) {
+        if (!str || typeof str !== "string") return null;
+        const cleaned = str.replace(/°/g, "").replace(/^geo:/i, "");
+        const parts = cleaned.split(",").map((s) => parseFloat(s.trim()));
+        if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return null;
+        if (Math.abs(parts[0]) > 90 || Math.abs(parts[1]) > 180) return null;
+        return [parts[0], parts[1]];
+      }
+
+      function haversineKm(a, b) {
+        const toRad = (d) => (d * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(b[0] - a[0]);
+        const dLon = toRad(b[1] - a[1]);
+        const lat1 = toRad(a[0]);
+        const lat2 = toRad(b[0]);
+        const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+      }
+
+      function formatDistance(km) {
+        const val = prefs.unit === "mi" ? km * KM_TO_MI : km;
+        if (val >= 1000) return val.toLocaleString(undefined, { maximumFractionDigits: 0 });
+        return val.toFixed(1);
+      }
+
+      function formatDateLabel(ts) {
+        const d = new Date(ts);
+        if (Number.isNaN(d.getTime())) return "";
+        switch (prefs.dateFormat) {
+          case "month":
+            return `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+          case "datetime":
+            return `${String(d.getDate()).padStart(2, "0")} ${MONTH_NAMES[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+          case "iso":
+            return toDateInputValue(ts);
+          case "full":
+          default:
+            return `${String(d.getDate()).padStart(2, "0")} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+        }
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace("#", "");
+        const n = parseInt(clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean, 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function lerpColor(hexA, hexB, t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        const a = hexToRgb(hexA);
+        const b = hexToRgb(hexB);
+        const r = Math.round(a[0] + (b[0] - a[0]) * clamped);
+        const g = Math.round(a[1] + (b[1] - a[1]) * clamped);
+        const bl = Math.round(a[2] + (b[2] - a[2]) * clamped);
+        return `rgb(${r}, ${g}, ${bl})`;
+      }
+
+      function speedToColor(kmh) {
+        // Cool cyan (stationary/city) -> emerald -> amber -> coral (fast)
+        if (kmh < 25) return lerpColor("#38bdf8", "#34d399", kmh / 25);
+        if (kmh < 80) return lerpColor("#34d399", "#fbbf24", (kmh - 25) / 55);
+        return lerpColor("#fbbf24", "#fb7185", Math.min(1, (kmh - 80) / 100));
+      }
+
+      function normalizeActivity(typeStr) {
+        if (!typeStr || typeof typeStr !== "string") return "unknown";
+        const s = typeStr.toUpperCase();
+        if (s.includes("FLY")) return "flying";
+        if (s.includes("WALK") || s.includes("RUN") || s.includes("HIK")) return "walking";
+        if (s.includes("CYCL") || s.includes("BIKE")) return "cycling";
+        if (s.includes("BUS") || s.includes("TRAIN") || s.includes("SUBWAY") || s.includes("TRAM") || s.includes("TRANSIT") || s.includes("FERRY") || s.includes("RAIL")) return "transit";
+        if (s.includes("VEHICLE") || s.includes("DRIV") || s.includes("CAR") || s.includes("MOTOR")) return "driving";
+        return "unknown";
+      }
+
+      function slugify(str) {
+        return (str || "timeline")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 40) || "timeline";
+      }
+
+      // --- Multi-format Google Maps Timeline JSON Parser ---
+      function parseTimelineJSON(data) {
+        const pts = [];
+        let format = "Unknown";
+
+        if (data && Array.isArray(data.semanticSegments)) {
+          format = "On-Device Timeline";
+          for (const seg of data.semanticSegments) {
+            const segStart = Date.parse(seg.startTime || "");
+            const segEnd = Date.parse(seg.endTime || seg.startTime || "");
+            const actType = normalizeActivity(seg.activity?.topCandidate?.type);
+
+            if (Array.isArray(seg.timelinePath)) {
+              for (const p of seg.timelinePath) {
+                const coords = parseLatLng(p.point);
+                if (!coords) continue;
+                let t = p.time ? Date.parse(p.time) : NaN;
+                if (Number.isNaN(t) && !Number.isNaN(segStart) && p.durationMinutesOffsetFromStartTime != null) {
+                  t = segStart + Number(p.durationMinutesOffsetFromStartTime) * 60000;
+                }
+                if (Number.isNaN(t)) t = segStart;
+                if (!Number.isNaN(t)) pts.push({ lat: coords[0], lng: coords[1], time: t, activity: actType });
+              }
+            }
+
+            if (seg.activity) {
+              const st = parseLatLng(seg.activity.start?.latLng);
+              const en = parseLatLng(seg.activity.end?.latLng);
+              if (st && !Number.isNaN(segStart)) pts.push({ lat: st[0], lng: st[1], time: segStart, activity: actType });
+              if (en && !Number.isNaN(segEnd)) pts.push({ lat: en[0], lng: en[1], time: segEnd, activity: actType });
+            }
+
+            if (seg.visit?.topCandidate?.placeLocation?.latLng) {
+              const loc = parseLatLng(seg.visit.topCandidate.placeLocation.latLng);
+              if (loc && !Number.isNaN(segStart)) pts.push({ lat: loc[0], lng: loc[1], time: segStart, activity: "visit" });
+            }
+          }
+        } else if (data && Array.isArray(data.timelineObjects)) {
+          format = "Semantic History";
+          for (const obj of data.timelineObjects) {
+            if (obj.placeVisit?.location) {
+              const l = obj.placeVisit.location;
+              const lat = l.latitudeE7 != null ? l.latitudeE7 / 1e7 : NaN;
+              const lng = l.longitudeE7 != null ? l.longitudeE7 / 1e7 : NaN;
+              const t = Date.parse(obj.placeVisit.duration?.startTimestamp || "");
+              if (!Number.isNaN(lat) && !Number.isNaN(lng) && !Number.isNaN(t)) {
+                pts.push({ lat, lng, time: t, activity: "visit" });
+              }
+            }
+            if (obj.activitySegment) {
+              const a = obj.activitySegment;
+              const actType = normalizeActivity(a.activityType);
+              const t1 = Date.parse(a.duration?.startTimestamp || "");
+              const t2 = Date.parse(a.duration?.endTimestamp || a.duration?.startTimestamp || "");
+
+              if (a.startLocation?.latitudeE7 != null && !Number.isNaN(t1)) {
+                pts.push({ lat: a.startLocation.latitudeE7 / 1e7, lng: a.startLocation.longitudeE7 / 1e7, time: t1, activity: actType });
+              }
+              if (Array.isArray(a.simplifiedRawPath?.points)) {
+                for (const p of a.simplifiedRawPath.points) {
+                  const t = Date.parse(p.timestamp || "");
+                  if (p.latE7 != null && p.lngE7 != null && !Number.isNaN(t)) {
+                    pts.push({ lat: p.latE7 / 1e7, lng: p.lngE7 / 1e7, time: t, activity: actType });
+                  }
+                }
+              } else if (Array.isArray(a.waypointPath?.waypoints) && !Number.isNaN(t1) && !Number.isNaN(t2)) {
+                const wps = a.waypointPath.waypoints;
+                wps.forEach((w, idx) => {
+                  const ratio = wps.length > 1 ? idx / (wps.length - 1) : 0;
+                  pts.push({
+                    lat: w.latE7 / 1e7,
+                    lng: w.lngE7 / 1e7,
+                    time: Math.round(t1 + (t2 - t1) * ratio),
+                    activity: actType
+                  });
+                });
+              }
+              if (a.endLocation?.latitudeE7 != null && !Number.isNaN(t2)) {
+                pts.push({ lat: a.endLocation.latitudeE7 / 1e7, lng: a.endLocation.longitudeE7 / 1e7, time: t2, activity: actType });
+              }
+            }
+          }
+        } else if (data && Array.isArray(data.locations)) {
+          format = "Records.json";
+          for (const loc of data.locations) {
+            if (loc.latitudeE7 == null || loc.longitudeE7 == null) continue;
+            let t = NaN;
+            if (loc.timestamp) t = Date.parse(loc.timestamp);
+            else if (loc.timestampMs) t = Number(loc.timestampMs);
+            if (!Number.isNaN(t)) {
+              pts.push({
+                lat: loc.latitudeE7 / 1e7,
+                lng: loc.longitudeE7 / 1e7,
+                time: t,
+                activity: "unknown"
+              });
+            }
+          }
+        } else if (Array.isArray(data)) {
+          format = "Point Array";
+          for (const item of data) {
+            const lat = item.lat ?? item.latitude ?? parseLatLng(item.point)?.[0];
+            const lng = item.lng ?? item.lon ?? item.longitude ?? parseLatLng(item.point)?.[1];
+            const t = typeof item.time === "number" ? item.time : Date.parse(item.time || item.timestamp || "");
+            if (typeof lat === "number" && typeof lng === "number" && !Number.isNaN(t)) {
+              pts.push({ lat, lng, time: t, activity: normalizeActivity(item.activity) });
+            }
           }
         }
-        lastDrawnIdx = targetIdx;
 
-        const cur = allSegments[targetIdx];
-        if (!headMarker) {
-          headMarker = L.circleMarker([cur.lat, cur.lng], {
-            radius: 6,
-            color: "#ffffff",
-            weight: 2,
-            fillColor: cur.color,
-            fillOpacity: 1
-          }).addTo(map);
-        } else {
-          headMarker.setLatLng([cur.lat, cur.lng]);
-          headMarker.setStyle({ fillColor: cur.color });
-        }
-
-        kmCounter.textContent = cur.kmCum.toFixed(1);
-        dateLabel.textContent = formatDate(cur.time);
-        tripDot.style.background = cur.color;
-        tripLabel.textContent = `Trip ${cur.tripIdx + 1} of ${totalTrips}`;
-        progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
-
-        if (progress < 1) {
-          animFrame = requestAnimationFrame(tick);
-        } else {
-          playBtn.textContent = "Replay (28s)";
-          if (typeof onComplete === "function") onComplete();
-        }
+        pts.sort((a, b) => a.time - b.time);
+        return { points: pts, format };
       }
 
-      animFrame = requestAnimationFrame(tick);
-    }
+      // --- Built-in Demo Timeline Generator (2025–2026) ---
+      function buildDemoPoints() {
+        const trips = [
+          // 2025 South India loop
+          { start: "2025-11-12T07:00:00+05:30", hours: 7, activity: "driving", waypoints: [[12.9716, 77.5946], [12.712, 77.28], [12.522, 76.895], [12.2958, 76.6394], [12.4244, 75.7382]] },
+          { start: "2025-12-20T09:00:00+05:30", hours: 3, activity: "flying", waypoints: [[12.9716, 77.5946], [14.2, 75.8], [15.2993, 74.124]] },
+          // 2026 Trips
+          { start: "2026-01-14T06:30:00+05:30", hours: 9, activity: "driving", waypoints: [[12.9716, 77.5946], [13.3409, 77.101], [14.2226, 76.398], [15.335, 76.46]] }, // Bengaluru -> Hampi
+          { start: "2026-02-22T08:00:00+05:30", hours: 6, activity: "driving", waypoints: [[12.9716, 77.5946], [11.9416, 76.88], [11.4102, 76.695], [10.8505, 76.2711], [9.9312, 76.2673]] }, // Bengaluru -> Kochi
+          { start: "2026-04-04T07:00:00+05:30", hours: 10, activity: "transit", waypoints: [[9.9312, 76.2673], [11.2588, 75.7804], [12.9141, 74.856], [15.4909, 73.8278]] }, // Kochi -> Goa
+          { start: "2026-05-19T11:00:00+05:30", hours: 2.5, activity: "flying", waypoints: [[15.4909, 73.8278], [17.3, 73.3], [19.076, 72.8777]] }, // Goa -> Mumbai
+          { start: "2026-06-15T06:00:00+05:30", hours: 14, activity: "transit", waypoints: [[19.076, 72.8777], [21.1702, 72.8311], [23.0225, 72.5714], [24.5854, 73.7125], [26.9124, 75.7873]] }, // Mumbai -> Jaipur
+          { start: "2026-08-08T05:30:00+05:30", hours: 12, activity: "driving", waypoints: [[26.9124, 75.7873], [28.6139, 77.209], [30.7333, 76.7794], [32.2432, 77.1892]] }, // Jaipur -> Manali
+          { start: "2026-09-12T06:00:00+05:30", hours: 15, activity: "driving", waypoints: [[32.2432, 77.1892], [32.57, 77.04], [33.22, 77.4], [34.1526, 77.5771]] }, // Manali -> Leh
+          { start: "2026-10-25T10:30:00+05:30", hours: 3.5, activity: "flying", waypoints: [[34.1526, 77.5771], [28.6139, 77.209], [22.5726, 88.3639], [12.9716, 77.5946]] }, // Leh -> Kolkata -> Bengaluru
+          { start: "2026-12-06T07:30:00+05:30", hours: 8, activity: "driving", waypoints: [[12.9716, 77.5946], [12.52, 78.21], [11.9416, 79.8083], [13.0827, 80.2707]] }, // Bengaluru -> Pondicherry -> Chennai
+          { start: "2026-12-23T08:00:00+05:30", hours: 6, activity: "driving", waypoints: [[13.0827, 80.2707], [12.834, 79.703], [12.9165, 79.1325], [12.9716, 77.5946]] } // Return home
+        ];
 
-    playBtn.addEventListener("click", () => startAnimation());
-    resetBtn.addEventListener("click", resetAnimation);
-
-    // --- Fullscreen & Play ---
-    fsBtn.addEventListener("click", async () => {
-      if (!allSegments.length) return;
-      try {
-        await stage.requestFullscreen();
-        setTimeout(() => {
-          fitToData();
-          startAnimation();
-        }, 250);
-      } catch (err) {
-        statusEl.textContent = "Fullscreen not supported on this device/browser.";
+        const out = [];
+        const stepsPerLeg = 28;
+        for (const trip of trips) {
+          const t0 = Date.parse(trip.start);
+          const totalMs = trip.hours * 3600 * 1000;
+          const totalLegs = trip.waypoints.length - 1;
+          for (let i = 0; i < totalLegs; i++) {
+            const a = trip.waypoints[i];
+            const b = trip.waypoints[i + 1];
+            const count = i === totalLegs - 1 ? stepsPerLeg + 1 : stepsPerLeg;
+            for (let s = 0; s < count; s++) {
+              const frac = s / stepsPerLeg;
+              const globalFrac = (i + frac) / totalLegs;
+              // Add gentle organic curve
+              const curve = Math.sin(frac * Math.PI) * 0.08 * (trip.activity === "flying" ? 1.5 : 1);
+              const lat = a[0] + (b[0] - a[0]) * frac + curve;
+              const lng = a[1] + (b[1] - a[1]) * frac - curve * 0.4;
+              out.push({
+                lat,
+                lng,
+                time: Math.round(t0 + globalFrac * totalMs),
+                activity: trip.activity
+              });
+            }
+          }
+        }
+        return out;
       }
-    });
 
-    exitFsBtn.addEventListener("click", () => {
-      if (document.fullscreenElement) document.exitFullscreen();
-    });
+      // --- Populate Controls After Data Load ---
+      function ingestDataset(points, formatLabel) {
+        if (!points.length) {
+          setStatus("No valid location points found in this file.", "error");
+          return;
+        }
+        rawPointsAll = points;
+        detectedFormat = formatLabel;
+        dataMinTime = points[0].time;
+        dataMaxTime = points[points.length - 1].time;
 
-    document.addEventListener("fullscreenchange", () => {
-      setTimeout(fitToData, 200);
-    });
+        const yearSet = new Set();
+        for (const p of points) yearSet.add(new Date(p.time).getFullYear());
+        availableYears = Array.from(yearSet).sort((a, b) => b - a);
 
-    // --- Direct Video Download (.webm) via Display Capture ---
-    recBtn.addEventListener("click", async () => {
-      if (!allSegments.length) return;
-      try {
-        statusEl.textContent = "Select 'This Tab' in the popup to record the 28s animation…";
-        const stream = await navigator.mediaDevices.getDisplayMedia({
-          video: { displaySurface: "browser" },
-          audio: false,
-          preferCurrentTab: true
+        yearSelect.innerHTML = `<option value="all">All Years</option>` +
+          availableYears.map((y) => `<option value="${y}">${y}</option>`).join("");
+        yearSelect.disabled = false;
+        monthSelect.disabled = false;
+        startDateInput.disabled = false;
+        endDateInput.disabled = false;
+        startDateTimeInput.disabled = false;
+        endDateTimeInput.disabled = false;
+
+        const minDateStr = toDateInputValue(dataMinTime);
+        const maxDateStr = toDateInputValue(dataMaxTime);
+        startDateInput.min = minDateStr;
+        startDateInput.max = maxDateStr;
+        endDateInput.min = minDateStr;
+        endDateInput.max = maxDateStr;
+
+        fileFormatBadge.textContent = formatLabel;
+        emptyHint.classList.add("hidden");
+
+        // Default to "All Time" or current year if multi-year? Keep "All Time" so user sees everything immediately.
+        setPeriodPreset("all");
+        setStatus(`Loaded ${points.length.toLocaleString()} raw points (${formatLabel}).`, "success");
+      }
+
+      function getCurrentFilterRange() {
+        if (!rawPointsAll.length) return [null, null];
+        if (exactTimeToggle.checked && startDateTimeInput.value && endDateTimeInput.value) {
+          const s = Date.parse(startDateTimeInput.value);
+          const e = Date.parse(endDateTimeInput.value);
+          if (!Number.isNaN(s) && !Number.isNaN(e)) return [Math.min(s, e), Math.max(s, e)];
+        }
+        if (startDateInput.value && endDateInput.value) {
+          const s = new Date(startDateInput.value + "T00:00:00").getTime();
+          const e = new Date(endDateInput.value + "T23:59:59.999").getTime();
+          if (!Number.isNaN(s) && !Number.isNaN(e)) return [Math.min(s, e), Math.max(s, e)];
+        }
+        return [dataMinTime, dataMaxTime];
+      }
+
+      function setPeriodPreset(preset) {
+        periodPreset = preset;
+        periodPresetGrid.querySelectorAll(".pill-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.preset === preset);
         });
 
-        const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-          ? "video/webm;codecs=vp9"
-          : "video/webm";
-        const recorder = new MediaRecorder(stream, { mimeType });
-        const chunks = [];
+        if (!rawPointsAll.length) return;
 
-        recorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) chunks.push(e.data);
-        };
+        let s = dataMinTime;
+        let e = dataMaxTime;
 
-        recorder.onstop = () => {
-          stream.getTracks().forEach(t => t.stop());
-          const blob = new Blob(chunks, { type: mimeType });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "2026-travels.webm";
-          a.click();
-          URL.revokeObjectURL(url);
-          statusEl.textContent = "Video saved as 2026-travels.webm!";
-          recBtn.disabled = false;
-          recBtn.textContent = "Record Video (28s)";
-        };
+        if (preset === "all") {
+          yearSelect.value = "all";
+          monthSelect.value = "all";
+        } else if (preset === "year") {
+          const y = yearSelect.value !== "all" ? Number(yearSelect.value) : (availableYears.includes(2026) ? 2026 : availableYears[0]);
+          yearSelect.value = String(y);
+          monthSelect.value = "all";
+          s = new Date(y, 0, 1, 0, 0, 0, 0).getTime();
+          e = new Date(y, 11, 31, 23, 59, 59, 999).getTime();
+        } else if (preset === "month") {
+          const latestDate = new Date(dataMaxTime);
+          const y = yearSelect.value !== "all" ? Number(yearSelect.value) : latestDate.getFullYear();
+          const m = monthSelect.value !== "all" ? Number(monthSelect.value) : latestDate.getMonth();
+          yearSelect.value = String(y);
+          monthSelect.value = String(m);
+          s = new Date(y, m, 1, 0, 0, 0, 0).getTime();
+          e = new Date(y, m + 1, 0, 23, 59, 59, 999).getTime();
+        } else if (preset === "90d" || preset === "30d" || preset === "7d") {
+          const days = parseInt(preset, 10);
+          e = dataMaxTime;
+          s = Math.max(dataMinTime, dataMaxTime - days * 86400 * 1000);
+          yearSelect.value = "all";
+          monthSelect.value = "all";
+        }
 
-        recBtn.disabled = true;
-        recBtn.textContent = "Recording…";
-        recorder.start();
+        startDateInput.value = toDateInputValue(s);
+        endDateInput.value = toDateInputValue(e);
+        startDateTimeInput.value = toDateTimeInputValue(s);
+        endDateTimeInput.value = toDateTimeInputValue(e);
 
-        // Enter fullscreen cleanly during recording
-        try { await stage.requestFullscreen(); } catch (_) {}
+        recomputeActiveSegments();
+      }
 
-        setTimeout(() => {
-          fitToData();
-          startAnimation(() => {
-            setTimeout(() => {
-              if (recorder.state === "recording") recorder.stop();
-              if (document.fullscreenElement) document.exitFullscreen();
-            }, 600);
+      function computeAutoTitle() {
+        if (!activeSegments.length) return "TRAVEL TIMELINE";
+        if (periodPreset === "year" && yearSelect.value !== "all") {
+          return `${yearSelect.value} TRAVELS`;
+        }
+        if (periodPreset === "month" && yearSelect.value !== "all" && monthSelect.value !== "all") {
+          return `${MONTH_NAMES[Number(monthSelect.value)].toUpperCase()} ${yearSelect.value}`;
+        }
+        if (periodPreset === "90d") return "LAST 90 DAYS";
+        if (periodPreset === "30d") return "LAST 30 DAYS";
+        if (periodPreset === "7d") return "LAST 7 DAYS";
+        const y1 = new Date(activeSegments[0].time).getFullYear();
+        const y2 = new Date(activeSegments[activeSegments.length - 1].time).getFullYear();
+        return y1 === y2 ? `${y1} TRAVELS` : `${y1}–${y2} TRAVELS`;
+      }
+
+      function assignPacingTimeline(segments) {
+        const n = segments.length;
+        if (n <= 1) {
+          if (n === 1) segments[0].tNorm = 1;
+          return;
+        }
+        if (prefs.pacing === "chrono") {
+          const t0 = segments[0].time;
+          const span = Math.max(1, segments[n - 1].time - t0);
+          for (let i = 0; i < n; i++) segments[i].tNorm = (segments[i].time - t0) / span;
+        } else if (prefs.pacing === "trips" && totalTrips > 0) {
+          // Give each trip an equal share of the animation timeline
+          const counts = new Array(totalTrips).fill(0);
+          for (const s of segments) counts[s.tripIdx]++;
+          const seen = new Array(totalTrips).fill(0);
+          for (let i = 0; i < n; i++) {
+            const idx = segments[i].tripIdx;
+            const localFrac = counts[idx] > 1 ? seen[idx] / (counts[idx] - 1) : 1;
+            segments[i].tNorm = (idx + localFrac) / totalTrips;
+            seen[idx]++;
+          }
+        } else {
+          for (let i = 0; i < n; i++) segments[i].tNorm = i / (n - 1);
+        }
+      }
+
+      function recomputeActiveSegments() {
+        stopPlayback();
+        clearMapOverlays();
+
+        if (!rawPointsAll.length) {
+          setButtonsEnabled(false);
+          return;
+        }
+
+        const [rangeStart, rangeEnd] = getCurrentFilterRange();
+        const minKm = prefs.minDistMeters / 1000;
+        const maxJump = prefs.maxJumpKm;
+        const gapHours = prefs.tripGapHours;
+        const actFilter = prefs.activityFilter;
+        const palette = PALETTES[prefs.palette] || PALETTES.vibrant;
+
+        const filtered = [];
+        let cumKm = 0;
+        let tripIdx = 0;
+        let lastPt = null;
+
+        for (const pt of rawPointsAll) {
+          if (pt.time < rangeStart || pt.time > rangeEnd) continue;
+          if (actFilter !== "all" && pt.activity !== actFilter) continue;
+
+          let dKm = 0;
+          let speedKmh = 0;
+          if (lastPt) {
+            dKm = haversineKm([lastPt.lat, lastPt.lng], [pt.lat, pt.lng]);
+            if (dKm < minKm) continue;
+            const dtHours = Math.max(1 / 3600, (pt.time - lastPt.time) / 3600000);
+            if (dtHours > gapHours) tripIdx++;
+            if (dKm <= maxJump) {
+              cumKm += dKm;
+              speedKmh = Math.min(950, dKm / dtHours);
+            }
+          }
+
+          filtered.push({
+            lat: pt.lat,
+            lng: pt.lng,
+            time: pt.time,
+            activity: pt.activity,
+            kmCum: cumKm,
+            dKm,
+            speedKmh,
+            tripIdx,
+            color: palette[tripIdx % palette.length],
+            tNorm: 0
           });
-        }, 300);
-      } catch (err) {
-        statusEl.textContent = "Recording cancelled or not supported in this browser.";
-        recBtn.disabled = false;
-        recBtn.textContent = "Record Video (28s)";
-      }
-    });
-
-    // --- Theme Toggle ---
-    styleBtn.addEventListener("click", () => {
-      if (currentTheme === "dark") {
-        map.removeLayer(tileLayers.dark);
-        tileLayers.light.addTo(map);
-        currentTheme = "light";
-        styleBtn.textContent = "Theme: Light";
-      } else {
-        map.remove= formatDate(cur.time);
-        tripDot.style.background = cur.color;
-        tripLabel.textContent = `Trip ${cur.tripIdx + 1} of ${totalTrips}`;
-        progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
-
-        if (progress < 1) {
-          animFrame = requestAnimationFrame(tick);
-        } else {
-          playBtn.textContent = "Replay (28s)";
+          lastPt = pt;
         }
-      }
 
-      animFrame = requestAnimationFrame(tick);
-    });
+        // Light decimation only if extremely large (> 6500 pts) to keep 60fps smooth
+        const MAX_DRAW_POINTS = 6500;
+        let drawList = filtered;
+        if (filtered.length > MAX_DRAW_POINTS) {
+          const step = Math.ceil(filtered.length / MAX_DRAW_POINTS);
+          drawList = filtered.filter((p, i) => {
+            if (i === 0 || i === filtered.length - 1) return true;
+            if (p.tripIdx !== filtered[i - 1].tripIdx) return true;
+            return i % step === 0;
+          });
+        }
 
-    resetBtn.addEventListener("click", resetAnimation);
+        activeSegments = drawList;
+        totalKm = cumKm;
+        totalTrips = drawList.length ? (drawList[drawList.length - 1].tripIdx + 1) : 0;
 
-    // --- Theme Toggle ---
-    styleBtn.addEventListener("click", () => {
-      if (currentTheme === "dark") {
-        map.removeLayer(tileLayers.dark);
-        tileLayers.light.addTo(map);
-        currentTheme = "light";
-        styleBtn.textContent = "Theme: Light";
-      } else {
-        map.removeLayer(tileLayers.light);
-        tileLayers.dark.addTo(map);
-        currentTheme = "dark";
-        styleBtn.textContent = "Theme: Dark";
-      }
-    });
-  </script>
-</body>
-</html>
-locally…";
+        // Re-index trip bounds for camera "trip" mode
+        tripBoundsList = [];
+        for (const p of activeSegments) {
+          if (!tripBoundsList[p.tripIdx]) tripBoundsList[p.tripIdx] = L.latLngBounds([[p.lat, p.lng]]);
+          else tripBoundsList[p.tripIdx].extend([p.lat, p.lng]);
+        }
 
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const json = JSON.parse(ev.target.result);
-          const { processed, cumKm, numTrips } = extract2026Points(json);
+        assignPacingTimeline(activeSegments);
+        applySegmentColors();
 
-          if (processed.length === 0) {
-            statusEl.textContent = "No 2026 data found inside this JSON file.";
-            return;
-          }
+        // Update stats UI
+        statPoints.textContent = activeSegments.length.toLocaleString();
+        statTrips.textContent = totalTrips.toLocaleString();
+        statDistance.textContent = formatDistance(totalKm);
+        statDistUnit.textContent = prefs.unit;
 
-          allSegments = processed;
-          totalKm = cumKm;
-          totalTrips = numTrips;
-
-          clearMapOverlays();
-
-          // Fit map to all 2026 bounds
-          const bounds = L.latLngBounds(allSegments.map(p => [p.lat, p.lng]));
-          map.fitBounds(bounds, { padding: [36, 36] });
-
-          statusEl.textContent = `Loaded ${processed.length.toLocaleString()} points across ${totalTrips} trips (${totalKm.toFixed(1)} km). Ready!`;
-          dateLabel.textContent = `${formatDate(processed[0].time)} – ${formatDate(processed[processed.length - 1].time)}`;
+        if (activeSegments.length === 0) {
+          dateLabel.textContent = "No points in range";
+          tripCountLabel.textContent = "0 trips";
           kmCounter.textContent = "0.0";
-          tripCountLabel.textContent = `${totalTrips} trip${totalTrips === 1 ? "" : "s"}`;
-          playBtn.disabled = false;
-          resetBtn.disabled = false;
-        } catch (err) {
-          console.error(err);
-          statusEl.textContent = "Error parsing JSON file. Make sure it's a valid Timeline.json.";
+          rangeSpanNote.textContent = "No locations match this period or filter. Try widening the date range.";
+          setButtonsEnabled(false);
+          setStatus("No data found for the selected time period / filter.", "error");
+          return;
         }
-      };
-      reader.readAsText(file);
-    });
 
-    // --- Animation Loop (28 Seconds) ---
-    function stopAnim() {
-      if (animFrame) cancelAnimationFrame(animFrame);
-      animFrame = null;
-    }
+        rangeSpanNote.textContent = `Showing ${formatDateLabel(activeSegments[0].time)} → ${formatDateLabel(activeSegments[activeSegments.length - 1].time)} (${activeSegments.length.toLocaleString()} pts).`;
 
-    function resetAnimation() {
-      stopAnim();
-      clearMapOverlays();
-      kmCounter.textContent = "0.0";
-      progressBar.style.width = "0%";
-      tripPill.style.display = "none";
-      if (allSegments.length) {
-        dateLabel.textContent = formatDate(allSegments[0].time);
-        const bounds = L.latLngBounds(allSegments.map(p => [p.lat, p.lng]));
-        map.fitBounds(bounds, { padding: [36, 36] });
+        const autoTitle = computeAutoTitle();
+        if (!customTitleOverride) {
+          hudTitle.textContent = autoTitle;
+          titleInput.value = autoTitle;
+        }
+
+        setButtonsEnabled(true);
+        resetAnimationState(true);
+        fitToAllData();
       }
-      playBtn.textContent = "2. Play (28s)";
-    }
 
-    playBtn.addEventListener("click", () => {
-      if (!allSegments.length) return;
-      resetAnimation();
-      playBtn.textContent = "Playing…";
-      tripPill.style.display = "inline-flex";
-
-      let lastDrawnIdx = -1;
-      startTimePerf = performance.now();
-
-      function tick(now) {
-        const elapsed = now - startTimePerf;
-        const progress = Math.min(elapsed / DURATION_MS, 1);
-        const targetIdx = Math.floor(progress * (allSegments.length - 1));
-
-        // Draw new points up to targetIdx
-        for (let i = lastDrawnIdx + 1; i <= targetIdx; i++) {
-          const pt = allSegments[i];
-          if (!tripPolylines[pt.tripIdx]) {
-            const line = L.polyline([[pt.lat, pt.lng]], {
-              color: pt.color,
-              weight: 3.5,
-              opacity: 0.92,
-              lineCap: "round",
-              lineJoin: "round"
-            }).addTo(map);
-            tripPolylines[pt.tripIdx] = line;
-            drawnLayers.push(line);
+      function applySegmentColors() {
+        const n = activeSegments.length;
+        const palette = PALETTES[prefs.palette] || PALETTES.vibrant;
+        for (let i = 0; i < n; i++) {
+          const p = activeSegments[i];
+          if (prefs.colorMode === "single") {
+            p.color = prefs.routeColor;
+          } else if (prefs.colorMode === "gradient") {
+            p.color = lerpColor(prefs.gradStart, prefs.gradEnd, n > 1 ? i / (n - 1) : 1);
+          } else if (prefs.colorMode === "speed") {
+            p.color = speedToColor(p.speedKmh);
           } else {
-            tripPolylines[pt.tripIdx].addLatLng([pt.lat, pt.lng]);
+            p.color = palette[p.tripIdx % palette.length];
           }
         }
+      }
+
+      function setButtonsEnabled(enabled) {
+        playBtn.disabled = !enabled;
+        resetBtn.disabled = !enabled;
+        fsBtn.disabled = !enabled;
+        recBtn.disabled = !enabled;
+        scrubber.disabled = !enabled;
+      }
+
+      // --- Map Tile & Stage Styling ---
+      function applyMapTheme() {
+        const cfg = TILE_CONFIGS[prefs.theme] || TILE_CONFIGS["dark-osm"];
+        if (activeTileLayer) map.removeLayer(activeTileLayer);
+        activeTileLayer = L.tileLayer(cfg.url, cfg.options).addTo(map);
+        hudAttribution.textContent = cfg.attr;
+        stage.classList.toggle("hud-light", Boolean(cfg.isLight));
+      }
+
+      function scheduleStageMapSync() {
+        requestAnimationFrame(() => {
+          map.invalidateSize({ animate: false });
+          if (activeSegments.length && prefs.camera === "fit") {
+            fitToAllData();
+          } else if (activeSegments.length && prefs.camera === "follow") {
+            const cur = activeSegments[mapProgressToIndex(currentProgress)];
+            if (cur) map.setView([cur.lat, cur.lng], prefs.followZoom, { animate: false });
+          }
+        });
+      }
+
+      function applyStageRatio() {
+        stage.dataset.ratio = prefs.ratio;
+        ratioGrid.querySelectorAll(".pill-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.ratio === prefs.ratio);
+        });
+        scheduleStageMapSync();
+      }
+
+      function applyHudPrefs() {
+        hudTitleBadge.classList.toggle("hidden", !prefs.showTitle);
+        tripPill.classList.toggle("hidden", !prefs.showTripPill || !isPlaying && currentProgress === 0);
+        counterCard.classList.toggle("hidden", !prefs.showCounter);
+        progressTrack.classList.toggle("hidden", !prefs.showProgress);
+        hudAttribution.classList.toggle("hidden", !prefs.showAttr);
+        telemetryLabel.classList.toggle("hidden", !prefs.showTelemetry);
+        unitLabel.textContent = prefs.unit;
+        statDistUnit.textContent = prefs.unit;
+        statDistance.textContent = formatDistance(totalKm);
+
+        const sub = subtitleInput.value.trim();
+        hudSubtitle.textContent = sub;
+        hudSubtitle.classList.toggle("hidden", !sub);
+
+        stage.classList.toggle("layout-compact", prefs.hudLayout === "compact");
+        stage.classList.toggle("layout-bottom", prefs.hudLayout === "bottom");
+
+        if (!prefs.syncAccent) {
+          stage.style.setProperty("--hud-accent", prefs.hudAccent);
+        }
+      }
+
+      function updatePalettePreview() {
+        const colors = PALETTES[prefs.palette] || PALETTES.vibrant;
+        palettePreview.innerHTML = colors.slice(0, 8).map((c) => `<span style="background:${c}"></span>`).join("");
+      }
+
+      function updateDurationUI() {
+        const sec = prefs.durationSec;
+        durationSlider.value = String(sec);
+        durationReadout.innerHTML = `${sec}s<small>(${formatMMSS(sec)})</small>`;
+        totalTimecode.textContent = formatMMSS(sec);
+        durationPresetGrid.querySelectorAll(".pill-btn").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.dur) === sec);
+        });
+        if (!isPlaying) {
+          playBtn.textContent = currentProgress >= 1 ? `Replay (${sec}s)` : `Play (${sec}s)`;
+        }
+        if (!isRecording) {
+          recBtn.textContent = `Record Video (${sec}s)`;
+        }
+        elapsedTimecode.textContent = formatMMSS(currentProgress * sec);
+      }
+
+      // --- Map Overlay Drawing ---
+      function clearMapOverlays() {
+        for (const l of tripMainLines) if (l) map.removeLayer(l);
+        for (const l of tripGlowLines) if (l) map.removeLayer(l);
+        for (const l of pointSegmentLines) if (l) map.removeLayer(l);
+        tripMainLines = [];
+        tripGlowLines = [];
+        pointSegmentLines = [];
+        if (headMarker) { map.removeLayer(headMarker); headMarker = null; }
+        if (headPulseMarker) { map.removeLayer(headPulseMarker); headPulseMarker = null; }
+        lastDrawnIdx = -1;
+        lastTripCameraIdx = -1;
+      }
+
+      function fitToAllData() {
+        if (!activeSegments.length) return;
+        const bounds = L.latLngBounds(activeSegments.map((p) => [p.lat, p.lng]));
+        map.invalidateSize({ animate: false });
+        map.fitBounds(bounds, { padding: [prefs.padding, prefs.padding], animate: false });
+      }
+
+      function usesPerSegmentLines() {
+        return prefs.colorMode === "gradient" || prefs.colorMode === "speed" || prefs.trailMode === "comet";
+      }
+
+      function renderToIndex(targetIdx) {
+        if (!activeSegments.length) return;
+        targetIdx = Math.max(0, Math.min(activeSegments.length - 1, targetIdx));
+        const cur = activeSegments[targetIdx];
+        const baseOpacity = prefs.lineOpacity / 100;
+
+        if (targetIdx < lastDrawnIdx) {
+          clearMapOverlays();
+        }
+
+        if (usesPerSegmentLines()) {
+          // Draw segment-by-segment for per-point colors or comet tail
+          const startIdx = Math.max(lastDrawnIdx + 1, prefs.trailMode === "comet" ? Math.max(1, targetIdx - prefs.cometLen) : 1);
+          for (let i = startIdx; i <= targetIdx; i++) {
+            const prev = activeSegments[i - 1];
+            const pt = activeSegments[i];
+            if (pt.tripIdx !== prev.tripIdx && prefs.trailMode !== "comet") continue;
+            if (pt.tripIdx !== prev.tripIdx) continue;
+            const seg = L.polyline([[prev.lat, prev.lng], [pt.lat, pt.lng]], {
+              color: pt.color,
+              weight: prefs.lineWidth,
+              opacity: baseOpacity,
+              lineCap: "round",
+              lineJoin: "round",
+              interactive: false
+            }).addTo(map);
+            pointSegmentLines[i] = seg;
+          }
+          // Apply trail fade / prune for comet or active-trip modes
+          if (prefs.trailMode === "comet") {
+            const cutoff = targetIdx - prefs.cometLen;
+            for (let i = 1; i <= targetIdx; i++) {
+              const seg = pointSegmentLines[i];
+              if (!seg) continue;
+              if (i < cutoff) {
+                map.removeLayer(seg);
+                pointSegmentLines[i] = null;
+              } else {
+                const age = (i - cutoff) / Math.max(1, prefs.cometLen);
+                seg.setStyle({ opacity: baseOpacity * age });
+              }
+            }
+          } else if (prefs.trailMode === "dim" || prefs.trailMode === "active-trip") {
+            for (let i = 1; i <= targetIdx; i++) {
+              const seg = pointSegmentLines[i];
+              if (!seg) continue;
+              const isCurrent = activeSegments[i].tripIdx === cur.tripIdx;
+              if (prefs.trailMode === "active-trip") {
+                seg.setStyle({ opacity: isCurrent ? baseOpacity : 0 });
+              } else {
+                seg.setStyle({ opacity: isCurrent ? baseOpacity : baseOpacity * 0.24 });
+              }
+            }
+          }
+        } else {
+          // Efficient polyline-per-trip mode
+          for (let i = lastDrawnIdx + 1; i <= targetIdx; i++) {
+            const pt = activeSegments[i];
+            if (!tripMainLines[pt.tripIdx]) {
+              if (prefs.glow) {
+                tripGlowLines[pt.tripIdx] = L.polyline([[pt.lat, pt.lng]], {
+                  color: pt.color,
+                  weight: prefs.lineWidth * 2.6,
+                  opacity: baseOpacity * 0.22,
+                  lineCap: "round",
+                  lineJoin: "round",
+                  interactive: false
+                }).addTo(map);
+              }
+              tripMainLines[pt.tripIdx] = L.polyline([[pt.lat, pt.lng]], {
+                color: pt.color,
+                weight: prefs.lineWidth,
+                opacity: baseOpacity,
+                lineCap: "round",
+                lineJoin: "round",
+                interactive: false
+              }).addTo(map);
+            } else {
+              if (tripGlowLines[pt.tripIdx]) tripGlowLines[pt.tripIdx].addLatLng([pt.lat, pt.lng]);
+              tripMainLines[pt.tripIdx].addLatLng([pt.lat, pt.lng]);
+            }
+          }
+
+          if (prefs.trailMode === "dim" || prefs.trailMode === "active-trip") {
+            for (let t = 0; t < tripMainLines.length; t++) {
+              const line = tripMainLines[t];
+              if (!line) continue;
+              const glow = tripGlowLines[t];
+              const isCur = t === cur.tripIdx;
+              if (prefs.trailMode === "active-trip") {
+                line.setStyle({ opacity: isCur ? baseOpacity : 0 });
+                if (glow) glow.setStyle({ opacity: isCur ? baseOpacity * 0.22 : 0 });
+              } else {
+                line.setStyle({ opacity: isCur ? baseOpacity : baseOpacity * 0.24 });
+                if (glow) glow.setStyle({ opacity: isCur ? baseOpacity * 0.22 : 0 });
+              }
+            }
+          }
+        }
+
         lastDrawnIdx = targetIdx;
 
-        // Update moving head marker & HUD
-        const cur = allSegments[targetIdx];
-        if (!headMarker) {
-          headMarker = L.circleMarker([cur.lat, cur.lng], {
-            radius: 6,
-            color: "#ffffff",
-            weight: 2,
-            fillColor: cur.color,
-            fillOpacity: 1
-          }).addTo(map);
+        // Moving Head Marker
+        if (prefs.markerStyle === "none") {
+          if (headMarker) { map.removeLayer(headMarker); headMarker = null; }
+          if (headPulseMarker) { map.removeLayer(headPulseMarker); headPulseMarker = null; }
+        } else if (prefs.markerStyle === "pulse") {
+          if (headMarker) { map.removeLayer(headMarker); headMarker = null; }
+          const sz = Math.max(12, prefs.markerSize * 2.8);
+          const iconHtml = `<div class="pulse-head-icon" style="width:${sz}px;height:${sz}px;color:${cur.color}"><div class="pulse-head-ring"></div><div class="pulse-head-core" style="background:${cur.color}"></div></div>`;
+          const divIcon = L.divIcon({ className: "", html: iconHtml, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] });
+          if (!headPulseMarker) {
+            headPulseMarker = L.marker([cur.lat, cur.lng], { icon: divIcon, interactive: false }).addTo(map);
+          } else {
+            headPulseMarker.setLatLng([cur.lat, cur.lng]);
+            headPulseMarker.setIcon(divIcon);
+          }
         } else {
-          headMarker.setLatLng([cur.lat, cur.lng]);
-          headMarker.setStyle({ fillColor: cur.color });
+          if (headPulseMarker) { map.removeLayer(headPulseMarker); headPulseMarker = null; }
+          const isRing = prefs.markerStyle === "ring";
+          const opts = {
+            radius: prefs.markerSize,
+            color: isRing ? cur.color : "#ffffff",
+            weight: isRing ? 3 : 2,
+            fillColor: cur.color,
+            fillOpacity: isRing ? 0.12 : 1,
+            interactive: false
+          };
+          if (!headMarker) {
+            headMarker = L.circleMarker([cur.lat, cur.lng], opts).addTo(map);
+          } else {
+            headMarker.setLatLng([cur.lat, cur.lng]);
+            headMarker.setStyle(opts);
+          }
         }
 
-        kmCounter.textContent = cur.kmCum.toFixed(1);
-        dateLabel.textContent = formatDate(cur.time);
+        // Camera Modes
+        if (prefs.camera === "follow") {
+          map.setView([cur.lat, cur.lng], prefs.followZoom, { animate: false });
+        } else if (prefs.camera === "trip" && cur.tripIdx !== lastTripCameraIdx) {
+          const b = tripBoundsList[cur.tripIdx];
+          if (b) {
+            map.flyToBounds(b, { padding: [prefs.padding + 12, prefs.padding + 12], maxZoom: 12, duration: 0.7 });
+          }
+          lastTripCameraIdx = cur.tripIdx;
+        }
+
+        // HUD Updates
+        kmCounter.textContent = formatDistance(cur.kmCum);
+        unitLabel.textContent = prefs.unit;
+        dateLabel.textContent = formatDateLabel(cur.time);
+        tripCountLabel.textContent = `${totalTrips} trip${totalTrips === 1 ? "" : "s"}`;
         tripDot.style.background = cur.color;
         tripLabel.textContent = `Trip ${cur.tripIdx + 1} of ${totalTrips}`;
-        progressBar.style.width = `${(progress * 100).toFixed(1)}%`;
+        tripPill.classList.toggle("hidden", !prefs.showTripPill);
 
-        if (progress < 1) {
-          animFrame = requestAnimationFrame(tick);
-        } else {
-          playBtn.textContent = "Replay (28s)";
+        if (prefs.showTelemetry) {
+          const spd = prefs.unit === "mi" ? cur.speedKmh * KM_TO_MI : cur.speedKmh;
+          const unit = prefs.unit === "mi" ? "mph" : "km/h";
+          const actLabel = cur.activity && cur.activity !== "unknown" ? cur.activity.toUpperCase() : "";
+          telemetryLabel.textContent = [actLabel, spd > 1 ? `${spd.toFixed(0)} ${unit}` : ""].filter(Boolean).join(" · ");
+        }
+
+        if (prefs.syncAccent) {
+          stage.style.setProperty("--hud-accent", cur.color);
         }
       }
 
-      animFrame = requestAnimationFrame(tick);
-    });
-
-    resetBtn.addEventListener("click", resetAnimation);
-
-    // --- Theme Toggle ---
-    styleBtn.addEventListener("click", () => {
-      if (currentTheme === "dark") {
-        map.removeLayer(tileLayers.dark);
-        tileLayers.light.addTo(map);
-        currentTheme = "light";
-        styleBtn.textContent = "Theme: Light";
-      } else {
-        map.removeLayer(tileLayers.light);
-        tileLayers.dark.addTo(map);
-        currentTheme = "dark";
-        styleBtn.textContent = "Theme: Dark";
+      function mapProgressToIndex(progress) {
+        const n = activeSegments.length;
+        if (n <= 1) return 0;
+        let p = Math.max(0, Math.min(1, progress));
+        if (prefs.pacing === "ease") {
+          // Smooth cubic ease-in-out
+          p = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+        }
+        // Binary search on tNorm
+        let lo = 0, hi = n - 1;
+        while (lo < hi) {
+          const mid = (lo + hi + 1) >> 1;
+          if (activeSegments[mid].tNorm <= p) lo = mid;
+          else hi = mid - 1;
+        }
+        return lo;
       }
-    });
+
+      function applyProgressVisuals(progress) {
+        currentProgress = Math.max(0, Math.min(1, progress));
+        const pct = (currentProgress * 100).toFixed(2);
+        progressBar.style.width = `${pct}%`;
+        scrubber.value = String(Math.round(currentProgress * 1000));
+        elapsedTimecode.textContent = formatMMSS(currentProgress * prefs.durationSec);
+        renderToIndex(mapProgressToIndex(currentProgress));
+      }
+
+      // --- Playback Engine ---
+      function stopPlayback() {
+        isPlaying = false;
+        if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      }
+
+      function resetAnimationState(quiet = false) {
+        stopPlayback();
+        clearMapOverlays();
+        currentProgress = 0;
+        progressBar.style.width = "0%";
+        scrubber.value = "0";
+        elapsedTimecode.textContent = "00:00";
+        kmCounter.textContent = "0.0";
+        tripPill.classList.add("hidden");
+        if (activeSegments.length) {
+          dateLabel.textContent = `${formatDateLabel(activeSegments[0].time)} – ${formatDateLabel(activeSegments[activeSegments.length - 1].time)}`;
+          tripCountLabel.textContent = `${totalTrips} trip${totalTrips === 1 ? "" : "s"}`;
+          if (!quiet) fitToAllData();
+        }
+        playBtn.textContent = `Play (${prefs.durationSec}s)`;
+      }
+
+      function startPlayback(onComplete, force1x = false) {
+        if (!activeSegments.length) return;
+        if (currentProgress >= 1) {
+          resetAnimationState(true);
+        }
+        stopPlayback();
+        isPlaying = true;
+        playBtn.textContent = "Pause";
+        lastFramePerf = performance.now();
+
+        const durationMs = prefs.durationSec * 1000;
+
+        function tick(now) {
+          if (!isPlaying) return;
+          const dt = now - lastFramePerf;
+          lastFramePerf = now;
+          const speed = force1x ? 1 : previewSpeed;
+          const next = Math.min(1, currentProgress + (dt * speed) / durationMs);
+          applyProgressVisuals(next);
+
+          if (next < 1) {
+            animFrame = requestAnimationFrame(tick);
+          } else {
+            const holdMs = prefs.endHoldSec * 1000 / speed;
+            holdTimer = setTimeout(() => {
+              holdTimer = null;
+              if (typeof onComplete === "function") {
+                isPlaying = false;
+                playBtn.textContent = `Replay (${prefs.durationSec}s)`;
+                onComplete();
+              } else if (prefs.loop && !isRecording) {
+                resetAnimationState(true);
+                startPlayback();
+              } else {
+                isPlaying = false;
+                playBtn.textContent = `Replay (${prefs.durationSec}s)`;
+              }
+            }, holdMs);
+          }
+        }
+        animFrame = requestAnimationFrame(tick);
+      }
+
+      function pausePlayback() {
+        stopPlayback();
+        playBtn.textContent = currentProgress >= 1 ? `Replay (${prefs.durationSec}s)` : "Resume";
+      }
+
+      // --- Video Recording (.webm) ---
+      async function startRecording() {
+        if (!activeSegments.length || isRecording) return;
+        if (!navigator.mediaDevices?.getDisplayMedia) {
+          setStatus("Screen recording API is not supported in this browser.", "error");
+          return;
+        }
+        try {
+          setStatus(`Select "This Tab" to record your ${prefs.durationSec}s video…`);
+          const stream = await navigator.mediaDevices.getDisplayMedia({
+            video: {
+              displaySurface: "browser",
+              frameRate: { ideal: prefs.fps, max: prefs.fps }
+            },
+            audio: false,
+            preferCurrentTab: true
+          });
+
+          const mimeCandidates = [
+            "video/webm;codecs=vp9",
+            "video/webm;codecs=vp8",
+            "video/webm"
+          ];
+          const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+          const recOpts = { videoBitsPerSecond: prefs.bitrate };
+          if (mimeType) recOpts.mimeType = mimeType;
+
+          const recorder = new MediaRecorder(stream, recOpts);
+          activeRecorder = recorder;
+          const chunks = [];
+
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          recorder.onstop = () => {
+            isRecording = false;
+            activeRecorder = null;
+            clearInterval(recTimerInterval);
+            stage.classList.remove("is-recording");
+            stream.getTracks().forEach((t) => t.stop());
+
+            const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+            const url = URL.createObjectURL(blob);
+            const filename = `${slugify(hudTitle.textContent)}-${prefs.durationSec}s.webm`;
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+            setStatus(`Saved ${filename} (${(blob.size / (1024 * 1024)).toFixed(1)} MB).`, "success");
+            recBtn.classList.remove("recording");
+            recBtn.disabled = false;
+            recBtn.textContent = `Record Video (${prefs.durationSec}s)`;
+          };
+
+          // Allow user stopping share via browser bar
+          stream.getVideoTracks()[0].addEventListener("ended", () => {
+            if (recorder.state === "recording") recorder.stop();
+          });
+
+          isRecording = true;
+          stage.classList.add("is-recording");
+          recBtn.classList.add("recording");
+          recBtn.disabled = true;
+          recBtn.textContent = "Recording…";
+
+          if (prefs.autoFsRec) {
+            try { await stage.requestFullscreen(); } catch (_) {}
+          }
+
+          resetAnimationState(true);
+          setTimeout(() => {
+            map.invalidateSize();
+            if (prefs.camera === "fit") fitToAllData();
+            recStartPerf = performance.now();
+            recTimer.textContent = "REC 00:00";
+            recTimerInterval = setInterval(() => {
+              recTimer.textContent = "REC " + formatMMSS((performance.now() - recStartPerf) / 1000);
+            }, 250);
+            recorder.start(250);
+            startPlayback(() => {
+              setTimeout(() => {
+                if (recorder.state === "recording") recorder.stop();
+                if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+              }, 350);
+            }, true);
+          }, 320);
+        } catch (err) {
+          isRecording = false;
+          stage.classList.remove("is-recording");
+          recBtn.classList.remove("recording");
+          recBtn.disabled = !activeSegments.length;
+          recBtn.textContent = `Record Video (${prefs.durationSec}s)`;
+          setStatus("Recording cancelled or permission denied.");
+        }
+      }
+
+      // --- Sync All UI Inputs from `prefs` ---
+      function syncUIFromPrefs() {
+        updateDurationUI();
+        pacingSelect.value = prefs.pacing;
+        cameraSelect.value = prefs.camera;
+        followZoomField.classList.toggle("hidden", prefs.camera !== "follow");
+        followZoomSlider.value = String(prefs.followZoom);
+        followZoomVal.textContent = String(prefs.followZoom);
+        paddingSlider.value = String(prefs.padding);
+        paddingVal.textContent = `${prefs.padding}px`;
+        endHoldSlider.value = String(prefs.endHoldSec);
+        endHoldVal.textContent = `${prefs.endHoldSec}s`;
+        loopToggle.checked = prefs.loop;
+        fpsSelect.value = String(prefs.fps);
+        bitrateSelect.value = String(prefs.bitrate);
+        autoFsRecToggle.checked = prefs.autoFsRec;
+
+        themeSelect.value = prefs.theme;
+        colorModeSelect.value = prefs.colorMode;
+        paletteSelect.value = prefs.palette;
+        paletteField.classList.toggle("hidden", prefs.colorMode !== "trip");
+        singleColorField.classList.toggle("hidden", prefs.colorMode !== "single");
+        gradientColorRow.classList.toggle("hidden", prefs.colorMode !== "gradient");
+        routeColorInput.value = prefs.routeColor;
+        routeColorHex.textContent = prefs.routeColor;
+        gradStartInput.value = prefs.gradStart;
+        gradEndInput.value = prefs.gradEnd;
+
+        trailModeSelect.value = prefs.trailMode;
+        cometLenField.classList.toggle("hidden", prefs.trailMode !== "comet");
+        cometLenSlider.value = String(prefs.cometLen);
+        cometLenVal.textContent = `${prefs.cometLen} pts`;
+
+        lineWidthSlider.value = String(prefs.lineWidth);
+        lineWidthVal.textContent = `${prefs.lineWidth}px`;
+        lineOpacitySlider.value = String(prefs.lineOpacity);
+        lineOpacityVal.textContent = `${prefs.lineOpacity}%`;
+        glowToggle.checked = prefs.glow;
+        markerStyleSelect.value = prefs.markerStyle;
+        markerSizeSlider.value = String(prefs.markerSize);
+        markerSizeVal.textContent = `${prefs.markerSize}px`;
+
+        tripGapSlider.value = String(prefs.tripGapHours);
+        tripGapVal.textContent = `${prefs.tripGapHours}h`;
+        minDistSlider.value = String(prefs.minDistMeters);
+        minDistVal.textContent = `${prefs.minDistMeters}m`;
+        maxJumpSlider.value = String(prefs.maxJumpKm);
+        maxJumpVal.textContent = `${prefs.maxJumpKm} km`;
+        activityFilter.value = prefs.activityFilter;
+
+        unitSelect.value = prefs.unit;
+        dateFormatSelect.value = prefs.dateFormat;
+        hudLayoutSelect.value = prefs.hudLayout;
+        syncAccentToggle.checked = prefs.syncAccent;
+        hudAccentField.classList.toggle("hidden", prefs.syncAccent);
+        hudAccentInput.value = prefs.hudAccent;
+        hudAccentHex.textContent = prefs.hudAccent;
+        showTitleToggle.checked = prefs.showTitle;
+        showTripPillToggle.checked = prefs.showTripPill;
+        showCounterToggle.checked = prefs.showCounter;
+        showTelemetryToggle.checked = prefs.showTelemetry;
+        showProgressToggle.checked = prefs.showProgress;
+        showAttrToggle.checked = prefs.showAttr;
+
+        updatePalettePreview();
+        applyMapTheme();
+        applyStageRatio();
+        applyHudPrefs();
+      }
+
+      // Redraw current frame after style change without losing scrubber position
+      function refreshCurrentFrame() {
+        if (!activeSegments.length) return;
+        const saved = currentProgress;
+        clearMapOverlays();
+        if (saved > 0) {
+          applyProgressVisuals(saved);
+        } else {
+          dateLabel.textContent = `${formatDateLabel(activeSegments[0].time)} – ${formatDateLabel(activeSegments[activeSegments.length - 1].time)}`;
+        }
+      }
+
+      // --- Event Bindings ---
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-selected", String(active));
+          });
+          document.querySelectorAll(".tab-pane").forEach((p) => {
+            p.classList.toggle("active", p.id === `pane-${btn.dataset.tab}`);
+          });
+        });
+      });
+
+      // File Load
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setStatus(`Reading ${file.name} locally…`);
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const json = JSON.parse(ev.target.result);
+            const { points, format } = parseTimelineJSON(json);
+            customTitleOverride = null;
+            ingestDataset(points, format);
+          } catch (err) {
+            console.error(err);
+            setStatus("Invalid JSON file. Please load a Google Maps Timeline export.", "error");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      // Demo Data
+      const loadDemo = () => {
+        customTitleOverride = null;
+        ingestDataset(buildDemoPoints(), "Demo (2025–2026)");
+      };
+      demoBtn.addEventListener("click", loadDemo);
+      demoBtnInline.addEventListener("click", loadDemo);
+
+      // Period Presets
+      periodPresetGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill-btn");
+        if (!btn || !rawPointsAll.length) return;
+        setPeriodPreset(btn.dataset.preset);
+      });
+
+      clearPeriodBtn.addEventListener("click", () => {
+        if (!rawPointsAll.length) return;
+        activityFilter.value = "all";
+        prefs.activityFilter = "all";
+        savePrefs();
+        setPeriodPreset("all");
+      });
+
+      yearSelect.addEventListener("change", () => {
+        if (!rawPointsAll.length) return;
+        if (yearSelect.value === "all") {
+          setPeriodPreset("all");
+        } else if (monthSelect.value !== "all") {
+          setPeriodPreset("month");
+        } else {
+          setPeriodPreset("year");
+        }
+      });
+
+      monthSelect.addEventListener("change", () => {
+        if (!rawPointsAll.length) return;
+        if (monthSelect.value === "all") {
+          setPeriodPreset(yearSelect.value === "all" ? "all" : "year");
+        } else {
+          setPeriodPreset("month");
+        }
+      });
+
+      const onCustomDateChange = () => {
+        if (!rawPointsAll.length) return;
+        periodPreset = "custom";
+        periodPresetGrid.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+        if (startDateInput.value && endDateInput.value) {
+          startDateTimeInput.value = `${startDateInput.value}T00:00`;
+          endDateTimeInput.value = `${endDateInput.value}T23:59`;
+        }
+        recomputeActiveSegments();
+      };
+      startDateInput.addEventListener("change", onCustomDateChange);
+      endDateInput.addEventListener("change", onCustomDateChange);
+
+      exactTimeToggle.addEventListener("change", () => {
+        exactTimeRow.classList.toggle("hidden", !exactTimeToggle.checked);
+        if (rawPointsAll.length) recomputeActiveSegments();
+      });
+
+      const onCustomDateTimeChange = () => {
+        if (!rawPointsAll.length) return;
+        periodPreset = "custom";
+        periodPresetGrid.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+        if (startDateTimeInput.value) startDateInput.value = startDateTimeInput.value.slice(0, 10);
+        if (endDateTimeInput.value) endDateInput.value = endDateTimeInput.value.slice(0, 10);
+        recomputeActiveSegments();
+      };
+      startDateTimeInput.addEventListener("change", onCustomDateTimeChange);
+      endDateTimeInput.addEventListener("change", onCustomDateTimeChange);
+
+      // Trip Filtering Sliders
+      tripGapSlider.addEventListener("input", () => {
+        prefs.tripGapHours = Number(tripGapSlider.value);
+        tripGapVal.textContent = `${prefs.tripGapHours}h`;
+      });
+      tripGapSlider.addEventListener("change", () => { savePrefs(); recomputeActiveSegments(); });
+
+      minDistSlider.addEventListener("input", () => {
+        prefs.minDistMeters = Number(minDistSlider.value);
+        minDistVal.textContent = `${prefs.minDistMeters}m`;
+      });
+      minDistSlider.addEventListener("change", () => { savePrefs(); recomputeActiveSegments(); });
+
+      maxJumpSlider.addEventListener("input", () => {
+        prefs.maxJumpKm = Number(maxJumpSlider.value);
+        maxJumpVal.textContent = `${prefs.maxJumpKm} km`;
+      });
+      maxJumpSlider.addEventListener("change", () => { savePrefs(); recomputeActiveSegments(); });
+
+      activityFilter.addEventListener("change", () => {
+        prefs.activityFilter = activityFilter.value;
+        savePrefs();
+        recomputeActiveSegments();
+      });
+
+      // Duration Controls (Multiples of 10s up to 120s)
+      function setDurationSec(val) {
+        const clamped = Math.min(120, Math.max(10, Math.round(Number(val) / 10) * 10));
+        prefs.durationSec = clamped;
+        savePrefs();
+        updateDurationUI();
+      }
+      durationSlider.addEventListener("input", () => setDurationSec(durationSlider.value));
+      durMinusBtn.addEventListener("click", () => setDurationSec(prefs.durationSec - 10));
+      durPlusBtn.addEventListener("click", () => setDurationSec(prefs.durationSec + 10));
+      durationPresetGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill-btn");
+        if (btn) setDurationSec(btn.dataset.dur);
+      });
+
+      // Ratio
+      ratioGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest(".pill-btn");
+        if (!btn) return;
+        prefs.ratio = btn.dataset.ratio;
+        savePrefs();
+        applyStageRatio();
+      });
+
+      // Pacing & Camera
+      pacingSelect.addEventListener("change", () => {
+        prefs.pacing = pacingSelect.value;
+        savePrefs();
+        assignPacingTimeline(activeSegments);
+        refreshCurrentFrame();
+      });
+      cameraSelect.addEventListener("change", () => {
+        prefs.camera = cameraSelect.value;
+        followZoomField.classList.toggle("hidden", prefs.camera !== "follow");
+        savePrefs();
+        if (prefs.camera === "fit") fitToAllData();
+        else refreshCurrentFrame();
+      });
+      followZoomSlider.addEventListener("input", () => {
+        prefs.followZoom = Number(followZoomSlider.value);
+        followZoomVal.textContent = String(prefs.followZoom);
+        savePrefs();
+        if (prefs.camera === "follow" && activeSegments.length) refreshCurrentFrame();
+      });
+      paddingSlider.addEventListener("input", () => {
+        prefs.padding = Number(paddingSlider.value);
+        paddingVal.textContent = `${prefs.padding}px`;
+        savePrefs();
+        if (prefs.camera === "fit" && activeSegments.length) fitToAllData();
+      });
+      endHoldSlider.addEventListener("input", () => {
+        prefs.endHoldSec = Number(endHoldSlider.value);
+        endHoldVal.textContent = `${prefs.endHoldSec}s`;
+        savePrefs();
+      });
+      loopToggle.addEventListener("change", () => { prefs.loop = loopToggle.checked; savePrefs(); });
+      fpsSelect.addEventListener("change", () => { prefs.fps = Number(fpsSelect.value); savePrefs(); });
+      bitrateSelect.addEventListener("change", () => { prefs.bitrate = Number(bitrateSelect.value); savePrefs(); });
+      autoFsRecToggle.addEventListener("change", () => { prefs.autoFsRec = autoFsRecToggle.checked; savePrefs(); });
+
+      // Style Controls
+      themeSelect.addEventListener("change", () => {
+        prefs.theme = themeSelect.value;
+        savePrefs();
+        applyMapTheme();
+      });
+      colorModeSelect.addEventListener("change", () => {
+        prefs.colorMode = colorModeSelect.value;
+        paletteField.classList.toggle("hidden", prefs.colorMode !== "trip");
+        singleColorField.classList.toggle("hidden", prefs.colorMode !== "single");
+        gradientColorRow.classList.toggle("hidden", prefs.colorMode !== "gradient");
+        savePrefs();
+        applySegmentColors();
+        refreshCurrentFrame();
+      });
+      paletteSelect.addEventListener("change", () => {
+        prefs.palette = paletteSelect.value;
+        savePrefs();
+        updatePalettePreview();
+        applySegmentColors();
+        refreshCurrentFrame();
+      });
+      routeColorInput.addEventListener("input", () => {
+        prefs.routeColor = routeColorInput.value;
+        routeColorHex.textContent = prefs.routeColor;
+        savePrefs();
+        applySegmentColors();
+        refreshCurrentFrame();
+      });
+      gradStartInput.addEventListener("input", () => {
+        prefs.gradStart = gradStartInput.value;
+        savePrefs();
+        applySegmentColors();
+        refreshCurrentFrame();
+      });
+      gradEndInput.addEventListener("input", () => {
+        prefs.gradEnd = gradEndInput.value;
+        savePrefs();
+        applySegmentColors();
+        refreshCurrentFrame();
+      });
+      trailModeSelect.addEventListener("change", () => {
+        prefs.trailMode = trailModeSelect.value;
+        cometLenField.classList.toggle("hidden", prefs.trailMode !== "comet");
+        savePrefs();
+        refreshCurrentFrame();
+      });
+      cometLenSlider.addEventListener("input", () => {
+        prefs.cometLen = Number(cometLenSlider.value);
+        cometLenVal.textContent = `${prefs.cometLen} pts`;
+        savePrefs();
+        refreshCurrentFrame();
+      });
+      lineWidthSlider.addEventListener("input", () => {
+        prefs.lineWidth = Number(lineWidthSlider.value);
+        lineWidthVal.textContent = `${prefs.lineWidth}px`;
+        savePrefs();
+        refreshCurrentFrame();
+      });
+      lineOpacitySlider.addEventListener("input", () => {
+        prefs.lineOpacity = Number(lineOpacitySlider.value);
+        lineOpacityVal.textContent = `${prefs.lineOpacity}%`;
+        savePrefs();
+        refreshCurrentFrame();
+      });
+      glowToggle.addEventListener("change", () => {
+        prefs.glow = glowToggle.checked;
+        savePrefs();
+        refreshCurrentFrame();
+      });
+      markerStyleSelect.addEventListener("change", () => {
+        prefs.markerStyle = markerStyleSelect.value;
+        savePrefs();
+        refreshCurrentFrame();
+      });
+      markerSizeSlider.addEventListener("input", () => {
+        prefs.markerSize = Number(markerSizeSlider.value);
+        markerSizeVal.textContent = `${prefs.markerSize}px`;
+        savePrefs();
+        refreshCurrentFrame();
+      });
+
+      // Overlay Controls
+      titleInput.addEventListener("input", () => {
+        const val = titleInput.value.trim();
+        customTitleOverride = val || null;
+        hudTitle.textContent = val || computeAutoTitle();
+      });
+      autoTitleBtn.addEventListener("click", () => {
+        customTitleOverride = null;
+        const auto = computeAutoTitle();
+        hudTitle.textContent = auto;
+        titleInput.value = auto;
+      });
+      subtitleInput.addEventListener("input", applyHudPrefs);
+      unitSelect.addEventListener("change", () => {
+        prefs.unit = unitSelect.value;
+        savePrefs();
+        applyHudPrefs();
+        refreshCurrentFrame();
+      });
+      dateFormatSelect.addEventListener("change", () => {
+        prefs.dateFormat = dateFormatSelect.value;
+        savePrefs();
+        refreshCurrentFrame();
+      });
+      hudLayoutSelect.addEventListener("change", () => {
+        prefs.hudLayout = hudLayoutSelect.value;
+        savePrefs();
+        applyHudPrefs();
+      });
+      syncAccentToggle.addEventListener("change", () => {
+        prefs.syncAccent = syncAccentToggle.checked;
+        hudAccentField.classList.toggle("hidden", prefs.syncAccent);
+        savePrefs();
+        applyHudPrefs();
+        refreshCurrentFrame();
+      });
+      hudAccentInput.addEventListener("input", () => {
+        prefs.hudAccent = hudAccentInput.value;
+        hudAccentHex.textContent = prefs.hudAccent;
+        savePrefs();
+        applyHudPrefs();
+      });
+      showTitleToggle.addEventListener("change", () => { prefs.showTitle = showTitleToggle.checked; savePrefs(); applyHudPrefs(); });
+      showTripPillToggle.addEventListener("change", () => { prefs.showTripPill = showTripPillToggle.checked; savePrefs(); applyHudPrefs(); });
+      showCounterToggle.addEventListener("change", () => { prefs.showCounter = showCounterToggle.checked; savePrefs(); applyHudPrefs(); });
+      showTelemetryToggle.addEventListener("change", () => { prefs.showTelemetry = showTelemetryToggle.checked; savePrefs(); applyHudPrefs(); refreshCurrentFrame(); });
+      showProgressToggle.addEventListener("change", () => { prefs.showProgress = showProgressToggle.checked; savePrefs(); applyHudPrefs(); });
+      showAttrToggle.addEventListener("change", () => { prefs.showAttr = showAttrToggle.checked; savePrefs(); applyHudPrefs(); });
+
+      resetSettingsBtn.addEventListener("click", () => {
+        prefs = { ...DEFAULT_PREFS };
+        savePrefs();
+        customTitleOverride = null;
+        subtitleInput.value = "";
+        syncUIFromPrefs();
+        if (rawPointsAll.length) recomputeActiveSegments();
+        setStatus("All settings reset to defaults.");
+      });
+
+      // Transport Controls
+      playBtn.addEventListener("click", () => {
+        if (isPlaying) pausePlayback();
+        else startPlayback();
+      });
+      resetBtn.addEventListener("click", () => resetAnimationState(false));
+      previewSpeedBtn.addEventListener("click", () => {
+        const speeds = [1, 2, 4];
+        previewSpeed = speeds[(speeds.indexOf(previewSpeed) + 1) % speeds.length];
+        previewSpeedBtn.textContent = `Speed: ${previewSpeed}x`;
+      });
+
+      scrubber.addEventListener("input", () => {
+        if (!activeSegments.length) return;
+        if (isPlaying) pausePlayback();
+        const p = Number(scrubber.value) / 1000;
+        applyProgressVisuals(p);
+      });
+
+      // Fullscreen
+      fsBtn.addEventListener("click", async () => {
+        if (!activeSegments.length) return;
+        try {
+          await stage.requestFullscreen();
+          setTimeout(() => {
+            map.invalidateSize();
+            if (prefs.camera === "fit") fitToAllData();
+            startPlayback();
+          }, 260);
+        } catch (_) {
+          setStatus("Fullscreen is not supported on this device/browser.", "error");
+        }
+      });
+      exitFsBtn.addEventListener("click", () => {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      });
+      document.addEventListener("fullscreenchange", () => {
+        setTimeout(() => {
+          map.invalidateSize();
+          if (activeSegments.length && prefs.camera === "fit") fitToAllData();
+        }, 200);
+      });
+
+      // Record Video
+      recBtn.addEventListener("click", startRecording);
+
+      // Keyboard Shortcuts
+      document.addEventListener("keydown", (e) => {
+        const tag = (e.target?.tagName || "").toLowerCase();
+        if (tag === "input" || tag === "select" || tag === "textarea") return;
+        if (!activeSegments.length) return;
+
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (isPlaying) pausePlayback();
+          else startPlayback();
+        } else if (e.key === "r" || e.key === "R") {
+          resetAnimationState(false);
+        } else if (e.key === "f" || e.key === "F") {
+          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+          else stage.requestFullscreen().catch(() => {});
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          if (isPlaying) pausePlayback();
+          applyProgressVisuals(Math.min(1, currentProgress + 0.05));
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          if (isPlaying) pausePlayback();
+          applyProgressVisuals(Math.max(0, currentProgress - 0.05));
+        }
+      });
+
+      // Initial Sync
+      syncUIFromPrefs();
+      let stageResizeRaf = null;
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(() => {
+          if (stageResizeRaf) cancelAnimationFrame(stageResizeRaf);
+          stageResizeRaf = requestAnimationFrame(() => {
+            stageResizeRaf = null;
+            map.invalidateSize({ animate: false });
+            if (activeSegments.length && prefs.camera === "fit") fitToAllData();
+          });
+        }).observe(stage);
+      }
+      window.addEventListener("resize", scheduleStageMapSync);
+    })();
   </script>
 </body>
 </html>
