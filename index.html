@@ -331,109 +331,132 @@
       filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
     }
 
-    /* HUD Overlays */
+    /* HUD Overlays — Transparent floating text over map */
     .hud-top {
       position: absolute;
-      top: 16px;
-      left: 16px;
-      right: 16px;
+      top: 10px;
+      left: 12px;
+      right: 12px;
       z-index: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      pointer-events: none;
+      background: transparent;
+    }
+
+    .hud-top-center {
+      width: 100%;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      color: rgba(248, 250, 252, 0.92);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.65);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-top-row {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
-      pointer-events: none;
+      width: 100%;
+    }
+
+    .hud-top-left {
+      min-width: 0;
+      text-align: left;
+    }
+
+    .hud-top-right {
+      margin-left: auto;
+      text-align: right;
+      flex-shrink: 0;
     }
 
     .hud-bottom {
       position: absolute;
-      bottom: 16px;
-      left: 16px;
-      right: 16px;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
       z-index: 500;
       pointer-events: none;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 5px;
+      background: transparent;
     }
 
-    .stage-wrapper.hud-light .badge,
-    .stage-wrapper.hud-light .counter-card {
-      background: rgba(255, 255, 255, 0.86);
-      border-color: rgba(15, 23, 42, 0.14);
-      color: #0f172a;
-    }
-    .stage-wrapper.hud-light .year-title { color: #0f172a; }
+    /* Transparent overlays on light map themes stay fully transparent with crisp dark ink */
+    .stage-wrapper.hud-light .hud-top-center,
+    .stage-wrapper.hud-light .year-title,
     .stage-wrapper.hud-light .subtitle-text,
     .stage-wrapper.hud-light .date-sub,
-    .stage-wrapper.hud-light .trip-count,
-    .stage-wrapper.hud-light .clock-sub { color: #334155; }
-    .stage-wrapper.hud-light .trip-pill { color: #0f172a; }
-    .stage-wrapper.hud-light .progress-track { background: rgba(15, 23, 42, 0.16); }
-    .stage-wrapper.hud-light .hud-attribution { color: rgba(15, 23, 42, 0.65); }
+    .stage-wrapper.hud-light .km-value,
+    .stage-wrapper.hud-light .km-unit,
+    .stage-wrapper.hud-light .clock-sub {
+      color: #0f172a;
+      text-shadow: 0 1px 3px rgba(255, 255, 255, 0.92), 0 0 8px rgba(255, 255, 255, 0.7);
+    }
+    .stage-wrapper.hud-light .progress-track { background: rgba(15, 23, 42, 0.24); }
+    .stage-wrapper.hud-light .progress-thumb { border-color: rgba(255, 255, 255, 0.95); }
+    .stage-wrapper.hud-light .hud-attribution {
+      color: rgba(15, 23, 42, 0.65);
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+    }
 
     .badge {
-      background: rgba(9, 13, 20, 0.8);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 9px 13px;
-      border-radius: 12px;
-      max-width: 85%;
+      background: transparent;
+      border: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      padding: 0;
     }
 
     .year-title {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      color: #f8fafc;
-      line-height: 1.15;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: rgba(248, 250, 252, 0.92);
+      line-height: 1.2;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.65);
     }
 
     .subtitle-text {
-      font-size: 11px;
-      color: #cbd5e1;
-      margin-top: 2px;
+      font-size: 10px;
+      color: rgba(241, 245, 249, 0.8);
+      margin-top: 1px;
       font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.65);
     }
 
     .date-sub {
-      font-size: 11.5px;
-      color: #cbd5e1;
-      margin-top: 3px;
-      font-variant-numeric: tabular-nums;
-      font-family: var(--font-mono);
-    }
-
-    .trip-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 6px;
       font-size: 11px;
       font-weight: 600;
-      color: #e2e8f0;
-    }
-
-    .trip-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-      flex-shrink: 0;
+      color: rgba(248, 250, 252, 0.95);
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+      line-height: 1.2;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.65);
     }
 
     .counter-card {
-      background: rgba(9, 13, 20, 0.84);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 13px;
-      padding: 11px 14px;
+      background: transparent;
+      border: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      padding: 0 1px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
-      gap: 10px;
+      align-items: baseline;
+      gap: 8px;
     }
 
     .counter-left {
@@ -444,48 +467,47 @@
     }
 
     .km-value {
-      font-size: 28px;
-      font-weight: 800;
+      font-size: 16px;
+      font-weight: 700;
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      color: var(--hud-accent);
-      line-height: 1;
-      letter-spacing: -0.02em;
+      color: #f8fafc;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.65);
     }
 
     .km-unit {
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 600;
-      color: #94a3b8;
+      color: rgba(241, 245, 249, 0.85);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.65);
     }
 
     .counter-right {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 2px;
       text-align: right;
     }
 
-    .trip-count {
-      font-size: 12px;
-      color: #e2e8f0;
-      font-weight: 600;
-    }
-
     .clock-sub {
-      font-size: 10.5px;
-      color: #94a3b8;
+      font-size: 10px;
+      color: rgba(241, 245, 249, 0.82);
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.65);
     }
 
     .progress-track {
+      position: relative;
       width: 100%;
-      height: 5px;
-      background: rgba(255, 255, 255, 0.18);
+      height: 3px;
+      background: rgba(255, 255, 255, 0.28);
       border-radius: 99px;
-      overflow: hidden;
+      overflow: visible;
+      pointer-events: auto;
+      cursor: pointer;
     }
 
     .progress-fill {
@@ -493,26 +515,40 @@
       width: 0%;
       background: var(--hud-accent);
       border-radius: 99px;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .progress-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--hud-accent);
+      border: 1.5px solid #f8fafc;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
     }
 
     .hud-attribution {
-      font-size: 9.5px;
-      color: rgba(203, 213, 225, 0.65);
+      font-size: 9px;
+      color: rgba(241, 245, 249, 0.58);
       text-align: right;
       line-height: 1;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
     }
 
-    .stage-wrapper.layout-compact .year-title { font-size: 14px; }
-    .stage-wrapper.layout-compact .km-value { font-size: 22px; }
-    .stage-wrapper.layout-compact .badge { padding: 7px 10px; }
-    .stage-wrapper.layout-compact .counter-card { padding: 8px 11px; }
+    .stage-wrapper.layout-compact .year-title { font-size: 10.5px; }
+    .stage-wrapper.layout-compact .hud-top-center { font-size: 9.5px; }
+    .stage-wrapper.layout-compact .date-sub { font-size: 10px; }
+    .stage-wrapper.layout-compact .km-value { font-size: 14px; }
+    .stage-wrapper.layout-compact .km-unit { font-size: 10px; }
 
     .stage-wrapper.layout-bottom .hud-top {
       top: auto;
-      bottom: 92px;
-    }
-    .stage-wrapper.layout-bottom .badge {
-      padding: 7px 11px;
+      bottom: 48px;
     }
 
     /* Empty-State Hint over Map */
@@ -1109,13 +1145,14 @@
           </div>
 
           <div class="hud-top" id="hudTop">
-            <div class="badge" id="hudTitleBadge">
-              <div class="year-title" id="hudTitle">TRAVEL TIMELINE</div>
-              <div class="subtitle-text hidden" id="hudSubtitle"></div>
-              <div class="date-sub" id="dateLabel">Waiting for file…</div>
-              <div class="trip-pill hidden" id="tripPill">
-                <span class="trip-dot" id="tripDot"></span>
-                <span id="tripLabel">Trip 1</span>
+            <div class="hud-top-center" id="dateRangeLabel"></div>
+            <div class="hud-top-row">
+              <div class="badge hud-top-left" id="hudTitleBadge">
+                <div class="year-title" id="hudTitle">TRAVEL TIMELINE</div>
+                <div class="subtitle-text hidden" id="hudSubtitle"></div>
+              </div>
+              <div class="hud-top-right" id="currentDateBadge">
+                <div class="date-sub" id="dateLabel"></div>
               </div>
             </div>
           </div>
@@ -1127,12 +1164,12 @@
                 <span class="km-unit" id="unitLabel">km</span>
               </div>
               <div class="counter-right">
-                <div class="trip-count" id="tripCountLabel">0 trips</div>
                 <div class="clock-sub hidden" id="telemetryLabel"></div>
               </div>
             </div>
-            <div class="progress-track" id="progressTrack">
+            <div class="progress-track" id="progressTrack" role="slider" aria-label="Timeline progress slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
               <div class="progress-fill" id="progressBar"></div>
+              <div class="progress-thumb" id="progressThumb"></div>
             </div>
             <div class="hud-attribution" id="hudAttribution">© OpenStreetMap contributors</div>
           </div>
@@ -1595,7 +1632,7 @@
               <div class="field">
                 <label class="field-label" for="dateFormatSelect">Date Format</label>
                 <select id="dateFormatSelect">
-                  <option value="full">26 Dec 2026</option>
+                  <option value="full">26-Dec-2026</option>
                   <option value="month">Dec 2026</option>
                   <option value="datetime">26 Dec, 14:30</option>
                   <option value="iso">2026-12-26</option>
@@ -1633,23 +1670,27 @@
             <div class="section-title"><span>Visible Elements</span></div>
             <div class="toggle-list">
               <label class="toggle-row">
-                <span>Title &amp; date badge</span>
+                <span>Date range (top middle)</span>
+                <span class="switch"><input type="checkbox" id="showDateRangeToggle" checked /><span class="switch-track"></span></span>
+              </label>
+              <label class="toggle-row">
+                <span>Current date (top right)</span>
+                <span class="switch"><input type="checkbox" id="showCurrentDateToggle" checked /><span class="switch-track"></span></span>
+              </label>
+              <label class="toggle-row">
+                <span>Title &amp; subtitle (top left)</span>
                 <span class="switch"><input type="checkbox" id="showTitleToggle" checked /><span class="switch-track"></span></span>
               </label>
               <label class="toggle-row">
-                <span>Active trip pill</span>
-                <span class="switch"><input type="checkbox" id="showTripPillToggle" checked /><span class="switch-track"></span></span>
-              </label>
-              <label class="toggle-row">
-                <span>Distance counter card</span>
+                <span>Distance counter (km)</span>
                 <span class="switch"><input type="checkbox" id="showCounterToggle" checked /><span class="switch-track"></span></span>
               </label>
               <label class="toggle-row">
-                <span>Estimated speed &amp; time</span>
+                <span>Estimated speed &amp; mode</span>
                 <span class="switch"><input type="checkbox" id="showTelemetryToggle" /><span class="switch-track"></span></span>
               </label>
               <label class="toggle-row">
-                <span>Progress bar</span>
+                <span>Bottom slider</span>
                 <span class="switch"><input type="checkbox" id="showProgressToggle" checked /><span class="switch-track"></span></span>
               </label>
               <label class="toggle-row">
@@ -1720,7 +1761,8 @@
         syncAccent: true,
         hudAccent: "#38bdf8",
         showTitle: true,
-        showTripPill: true,
+        showDateRange: true,
+        showCurrentDate: true,
         showCounter: true,
         showTelemetry: false,
         showProgress: true,
@@ -1860,17 +1902,16 @@
       const hudTitleBadge = $("hudTitleBadge");
       const hudTitle = $("hudTitle");
       const hudSubtitle = $("hudSubtitle");
+      const dateRangeLabel = $("dateRangeLabel");
+      const currentDateBadge = $("currentDateBadge");
       const dateLabel = $("dateLabel");
-      const tripPill = $("tripPill");
-      const tripDot = $("tripDot");
-      const tripLabel = $("tripLabel");
       const counterCard = $("counterCard");
       const kmCounter = $("kmCounter");
       const unitLabel = $("unitLabel");
-      const tripCountLabel = $("tripCountLabel");
       const telemetryLabel = $("telemetryLabel");
       const progressTrack = $("progressTrack");
       const progressBar = $("progressBar");
+      const progressThumb = $("progressThumb");
       const hudAttribution = $("hudAttribution");
 
       // Period controls
@@ -1957,7 +1998,8 @@
       const hudAccentInput = $("hudAccentInput");
       const hudAccentHex = $("hudAccentHex");
       const showTitleToggle = $("showTitleToggle");
-      const showTripPillToggle = $("showTripPillToggle");
+      const showDateRangeToggle = $("showDateRangeToggle");
+      const showCurrentDateToggle = $("showCurrentDateToggle");
       const showCounterToggle = $("showCounterToggle");
       const showTelemetryToggle = $("showTelemetryToggle");
       const showProgressToggle = $("showProgressToggle");
@@ -2018,19 +2060,34 @@
         return val.toFixed(1);
       }
 
+      function formatRangeDate(ts) {
+        const d = new Date(ts);
+        if (Number.isNaN(d.getTime())) return "";
+        return `${String(d.getDate()).padStart(2, "0")}-${MONTH_NAMES[d.getMonth()]}-${d.getFullYear()}`;
+      }
+
+      function updateDateRangeDisplay() {
+        const [rangeStart, rangeEnd] = getCurrentFilterRange();
+        if (rangeStart != null && rangeEnd != null) {
+          dateRangeLabel.textContent = `${formatRangeDate(rangeStart)} to ${formatRangeDate(rangeEnd)}`;
+        } else {
+          dateRangeLabel.textContent = "";
+        }
+      }
+
       function formatDateLabel(ts) {
         const d = new Date(ts);
         if (Number.isNaN(d.getTime())) return "";
         switch (prefs.dateFormat) {
           case "month":
-            return `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+            return `${MONTH_NAMES[d.getMonth()]}-${d.getFullYear()}`;
           case "datetime":
-            return `${String(d.getDate()).padStart(2, "0")} ${MONTH_NAMES[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+            return `${String(d.getDate()).padStart(2, "0")}-${MONTH_NAMES[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
           case "iso":
             return toDateInputValue(ts);
           case "full":
           default:
-            return `${String(d.getDate()).padStart(2, "0")} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+            return formatRangeDate(ts);
         }
       }
 
@@ -2463,9 +2520,10 @@
         statDistance.textContent = formatDistance(totalKm);
         statDistUnit.textContent = prefs.unit;
 
+        updateDateRangeDisplay();
+
         if (activeSegments.length === 0) {
-          dateLabel.textContent = "No points in range";
-          tripCountLabel.textContent = "0 trips";
+          dateLabel.textContent = "No data";
           kmCounter.textContent = "0.0";
           rangeSpanNote.textContent = "No locations match this period or filter. Try widening the date range.";
           setButtonsEnabled(false);
@@ -2542,7 +2600,8 @@
 
       function applyHudPrefs() {
         hudTitleBadge.classList.toggle("hidden", !prefs.showTitle);
-        tripPill.classList.toggle("hidden", !prefs.showTripPill || !isPlaying && currentProgress === 0);
+        dateRangeLabel.classList.toggle("hidden", !prefs.showDateRange);
+        currentDateBadge.classList.toggle("hidden", !prefs.showCurrentDate);
         counterCard.classList.toggle("hidden", !prefs.showCounter);
         progressTrack.classList.toggle("hidden", !prefs.showProgress);
         hudAttribution.classList.toggle("hidden", !prefs.showAttr);
@@ -2761,10 +2820,6 @@
         kmCounter.textContent = formatDistance(cur.kmCum);
         unitLabel.textContent = prefs.unit;
         dateLabel.textContent = formatDateLabel(cur.time);
-        tripCountLabel.textContent = `${totalTrips} trip${totalTrips === 1 ? "" : "s"}`;
-        tripDot.style.background = cur.color;
-        tripLabel.textContent = `Trip ${cur.tripIdx + 1} of ${totalTrips}`;
-        tripPill.classList.toggle("hidden", !prefs.showTripPill);
 
         if (prefs.showTelemetry) {
           const spd = prefs.unit === "mi" ? cur.speedKmh * KM_TO_MI : cur.speedKmh;
@@ -2800,6 +2855,8 @@
         currentProgress = Math.max(0, Math.min(1, progress));
         const pct = (currentProgress * 100).toFixed(2);
         progressBar.style.width = `${pct}%`;
+        progressThumb.style.left = `${pct}%`;
+        progressTrack.setAttribute("aria-valuenow", String(Math.round(currentProgress * 100)));
         scrubber.value = String(Math.round(currentProgress * 1000));
         elapsedTimecode.textContent = formatMMSS(currentProgress * prefs.durationSec);
         renderToIndex(mapProgressToIndex(currentProgress));
@@ -2817,13 +2874,14 @@
         clearMapOverlays();
         currentProgress = 0;
         progressBar.style.width = "0%";
+        progressThumb.style.left = "0%";
+        progressTrack.setAttribute("aria-valuenow", "0");
         scrubber.value = "0";
         elapsedTimecode.textContent = "00:00";
         kmCounter.textContent = "0.0";
-        tripPill.classList.add("hidden");
         if (activeSegments.length) {
-          dateLabel.textContent = `${formatDateLabel(activeSegments[0].time)} – ${formatDateLabel(activeSegments[activeSegments.length - 1].time)}`;
-          tripCountLabel.textContent = `${totalTrips} trip${totalTrips === 1 ? "" : "s"}`;
+          updateDateRangeDisplay();
+          dateLabel.textContent = formatDateLabel(activeSegments[0].time);
           if (!quiet) fitToAllData();
         }
         playBtn.textContent = `Play (${prefs.durationSec}s)`;
@@ -3034,7 +3092,8 @@
         hudAccentInput.value = prefs.hudAccent;
         hudAccentHex.textContent = prefs.hudAccent;
         showTitleToggle.checked = prefs.showTitle;
-        showTripPillToggle.checked = prefs.showTripPill;
+        showDateRangeToggle.checked = prefs.showDateRange;
+        showCurrentDateToggle.checked = prefs.showCurrentDate;
         showCounterToggle.checked = prefs.showCounter;
         showTelemetryToggle.checked = prefs.showTelemetry;
         showProgressToggle.checked = prefs.showProgress;
@@ -3054,7 +3113,8 @@
         if (saved > 0) {
           applyProgressVisuals(saved);
         } else {
-          dateLabel.textContent = `${formatDateLabel(activeSegments[0].time)} – ${formatDateLabel(activeSegments[activeSegments.length - 1].time)}`;
+          updateDateRangeDisplay();
+          dateLabel.textContent = formatDateLabel(activeSegments[0].time);
         }
       }
 
@@ -3376,7 +3436,8 @@
         applyHudPrefs();
       });
       showTitleToggle.addEventListener("change", () => { prefs.showTitle = showTitleToggle.checked; savePrefs(); applyHudPrefs(); });
-      showTripPillToggle.addEventListener("change", () => { prefs.showTripPill = showTripPillToggle.checked; savePrefs(); applyHudPrefs(); });
+      showDateRangeToggle.addEventListener("change", () => { prefs.showDateRange = showDateRangeToggle.checked; savePrefs(); applyHudPrefs(); });
+      showCurrentDateToggle.addEventListener("change", () => { prefs.showCurrentDate = showCurrentDateToggle.checked; savePrefs(); applyHudPrefs(); });
       showCounterToggle.addEventListener("change", () => { prefs.showCounter = showCounterToggle.checked; savePrefs(); applyHudPrefs(); });
       showTelemetryToggle.addEventListener("change", () => { prefs.showTelemetry = showTelemetryToggle.checked; savePrefs(); applyHudPrefs(); refreshCurrentFrame(); });
       showProgressToggle.addEventListener("change", () => { prefs.showProgress = showProgressToggle.checked; savePrefs(); applyHudPrefs(); });
@@ -3410,6 +3471,31 @@
         const p = Number(scrubber.value) / 1000;
         applyProgressVisuals(p);
       });
+
+      // Allow scrubbing directly via the transparent bottom slider over the map
+      let mapSliderDragging = false;
+      const scrubFromPointer = (clientX) => {
+        if (!activeSegments.length || isRecording) return;
+        const rect = progressTrack.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        if (isPlaying) pausePlayback();
+        const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        applyProgressVisuals(frac);
+      };
+      progressTrack.addEventListener("pointerdown", (e) => {
+        if (!activeSegments.length || isRecording) return;
+        e.stopPropagation();
+        mapSliderDragging = true;
+        progressTrack.setPointerCapture?.(e.pointerId);
+        scrubFromPointer(e.clientX);
+      });
+      progressTrack.addEventListener("pointermove", (e) => {
+        if (!mapSliderDragging) return;
+        e.stopPropagation();
+        scrubFromPointer(e.clientX);
+      });
+      progressTrack.addEventListener("pointerup", () => { mapSliderDragging = false; });
+      progressTrack.addEventListener("pointercancel", () => { mapSliderDragging = false; });
 
       // Fullscreen
       fsBtn.addEventListener("click", async () => {
